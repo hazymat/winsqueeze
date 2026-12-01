@@ -42,7 +42,8 @@ public partial class MainWindow : Window
         App.DamagedFound += (damagedFile, what) => Push(JsonSerializer.Serialize(new { type = "damagedFound", id = damagedFile.Id, title = damagedFile.Title, what }));
         // Meter data, only while the window is on screen
         App.Visualiser.LevelsReady += levelsJson => { if (webViewReady) Dispatcher.BeginInvoke(() => { if (IsVisible && WindowState != WindowState.Minimized) webView.CoreWebView2?.PostWebMessageAsJson(levelsJson); }); };
-        Microsoft.Win32.SystemEvents.DisplaySettingsChanged += (sender, args) => Dispatcher.BeginInvoke(async () => { RefreshDpi(); RestoreBoundsForDisplays(); await Task.Delay(1500); RefreshDpi(); }); // Windows moves windows a moment after the event
+        // Windows moves windows a moment after the event, and waking from hibernate can pass through other layouts first: act once the screens have settled
+        Microsoft.Win32.SystemEvents.DisplaySettingsChanged += (sender, args) => Dispatcher.BeginInvoke(async () => { var change = ++displayChanges; RefreshDpi(); await Task.Delay(1500); if (change != displayChanges) return; RestoreBoundsForDisplays(); RefreshDpi(); });
         App.LibraryChanged += () => { PushSettings(); Push("{\"type\":\"indexUpdated\"}"); };
         App.HintsChanged += PushSettings;
         App.TrackInfoChanged += PushSettings;
@@ -288,10 +289,8 @@ public partial class MainWindow : Window
         {
             maximisedBeforeFullScreen = WindowState == WindowState.Maximized; boundsBeforeFullScreen = WindowState == WindowState.Normal ? new Rect(Left, Top, Width, Height) : RestoreBounds;
             styleBeforeFullScreen = WindowStyle; resizeBeforeFullScreen = ResizeMode;
-            var screen = System.Windows.Forms.Screen.FromHandle(new WindowInteropHelper(this).Handle).Bounds;
-            var scale = PresentationSource.FromVisual(this)?.CompositionTarget?.TransformToDevice.M11 ?? 1;
             WindowState = WindowState.Normal; WindowStyle = WindowStyle.None; ResizeMode = ResizeMode.NoResize; Topmost = true;
-            Left = screen.Left / scale; Top = screen.Top / scale; Width = screen.Width / scale; Height = screen.Height / scale;
+            CoverScreen();
         }
         else
         {
@@ -301,6 +300,13 @@ public partial class MainWindow : Window
             ApplyWindowStyle();
         }
         PushWindowState();
+    }
+
+    void CoverScreen()
+    {
+        var screen = System.Windows.Forms.Screen.FromHandle(new WindowInteropHelper(this).Handle).Bounds;
+        var scale = PresentationSource.FromVisual(this)?.CompositionTarget?.TransformToDevice.M11 ?? 1;
+        Left = screen.Left / scale; Top = screen.Top / scale; Width = screen.Width / scale; Height = screen.Height / scale;
     }
 
     void SetHifiWindow(bool on, bool transporter)
@@ -460,16 +466,27 @@ public partial class MainWindow : Window
         finally { Marshal.FreeHGlobal(rectPointer); }
     }
 
+    // Startup and monitor changes. Waking from sleep or hibernate (or a monitor switched off and on) re-announces the same layout: the window stays exactly where it is.
+    // A new layout brings back that layout's normal window, but hi-fi, Transporter and full screen keep their shape and only learn where to go back to
+    string? displayKeyInUse; int displayChanges;
     public void RestoreBoundsForDisplays()
     {
-        if (App.Settings.General.WindowBounds.TryGetValue(DisplayKey, out var saved) && saved.Length == 5 && saved[2] >= 200 && saved[3] >= 150)
+        var displayKey = DisplayKey;
+        var sameLayout = displayKey == displayKeyInUse; displayKeyInUse = displayKey;
+        if (!sameLayout && App.Settings.General.WindowBounds.TryGetValue(displayKey, out var saved) && saved.Length == 5 && saved[2] >= 200 && saved[3] >= 150)
         {
+            var savedRect = new Rect(saved[0], saved[1], saved[2], saved[3]); var savedMaximised = saved[4] == 1;
             WindowStartupLocation = WindowStartupLocation.Manual;
-            if (WindowState == WindowState.Maximized) WindowState = WindowState.Normal;
-            Left = saved[0]; Top = saved[1]; Width = saved[2]; Height = saved[3];
-            if (saved[4] == 1) WindowState = WindowState.Maximized;
+            if (fullScreen) { boundsBeforeFullScreen = savedRect; maximisedBeforeFullScreen = savedMaximised; }
+            else if (boundsBeforeHifi != null) { boundsBeforeHifi = savedRect; maximisedBeforeHifi = savedMaximised; }
+            else
+            {
+                if (WindowState == WindowState.Maximized) WindowState = WindowState.Normal;
+                Left = savedRect.Left; Top = savedRect.Top; Width = savedRect.Width; Height = savedRect.Height;
+                if (savedMaximised) WindowState = WindowState.Maximized;
+            }
         }
-        KeepOnScreen();
+        if (fullScreen) CoverScreen(); else KeepOnScreen();
     }
 
     // The top strip (where you drag) must be on some screen's working area; otherwise move onto the primary screen
