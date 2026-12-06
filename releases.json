@@ -2174,7 +2174,7 @@
   "assets": {
    "WinSqueeze-1.29.430-stable-full.nupkg": 15,
    "WinSqueeze-Portable.exe": 44,
-   "WinSqueeze-Setup.exe": 59,
+   "WinSqueeze-Setup.exe": 61,
    "releases.stable.json": 15
   },
   "prerelease": false,
