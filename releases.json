@@ -2172,10 +2172,10 @@
  },
  "v1.29.430": {
   "assets": {
-   "WinSqueeze-1.29.430-stable-full.nupkg": 16,
+   "WinSqueeze-1.29.430-stable-full.nupkg": 17,
    "WinSqueeze-Portable.exe": 72,
-   "WinSqueeze-Setup.exe": 80,
-   "releases.stable.json": 15
+   "WinSqueeze-Setup.exe": 82,
+   "releases.stable.json": 16
   },
   "prerelease": false,
   "published": "2026-11-10T02:34:30Z"
