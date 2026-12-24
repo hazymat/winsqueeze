@@ -2863,10 +2863,10 @@
  },
  "v1.30.557": {
   "assets": {
-   "WinSqueeze-1.30.557-dev-full.nupkg": 16,
+   "WinSqueeze-1.30.557-dev-full.nupkg": 17,
    "WinSqueeze-Portable.exe": 10,
    "WinSqueeze-Setup.exe": 3,
-   "releases.dev.json": 16
+   "releases.dev.json": 17
   },
   "prerelease": true,
   "published": "2026-12-01T22:05:11Z"
