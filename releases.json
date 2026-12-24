@@ -2864,8 +2864,8 @@
  "v1.30.557": {
   "assets": {
    "WinSqueeze-1.30.557-dev-full.nupkg": 16,
-   "WinSqueeze-Portable.exe": 9,
-   "WinSqueeze-Setup.exe": 2,
+   "WinSqueeze-Portable.exe": 10,
+   "WinSqueeze-Setup.exe": 3,
    "releases.dev.json": 16
   },
   "prerelease": true,
