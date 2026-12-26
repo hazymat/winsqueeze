@@ -2871,6 +2871,18 @@
   "prerelease": true,
   "published": "2026-12-01T22:05:11Z"
  },
+ "v1.30.559": {
+  "assets": {
+   "WinSqueeze-1.30.559-dev-full.nupkg": 2,
+   "WinSqueeze-1.30.559-stable-full.nupkg": 2,
+   "WinSqueeze-Portable.exe": 0,
+   "WinSqueeze-Setup.exe": 0,
+   "releases.dev.json": 2,
+   "releases.stable.json": 2
+  },
+  "prerelease": false,
+  "published": "2026-12-26T12:03:19Z"
+ },
  "v1.4.139": {
   "assets": {
    "WinSqueeze-1.4.139-dev-delta.nupkg": 2,
