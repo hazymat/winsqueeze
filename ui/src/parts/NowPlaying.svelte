@@ -27,7 +27,7 @@
     if (trackKey !== infoFor) { infoFor = trackKey; info = {}; infoAsked = {} }
     if (!playing) return
     for (const kind of infoKinds(started ? kinds : kinds.filter(tab => tab === open))) { // other tabs online only, so switching is instant (before anything plays, only the open one: #383)
-      const mode = started && kind === open ? 'full' : 'online' // the server (tags, plugin) only for the tab being looked at, like Lyrion's web pages (#383)
+      const mode = started && kind === open ? 'full' : 'online' // the server's plugin only for the tab being looked at, like Lyrion's web pages (#383)
       if (infoAsked[kind] === 'full' || infoAsked[kind] === mode) continue
       infoAsked[kind] = mode
       if (untrack(() => info[kind]) === undefined) info = Object.assign({}, untrack(() => info), { [kind]: 'loading' })

@@ -1,6 +1,6 @@
 import { query } from '../bridge'
 import { app } from '../state.svelte'
-// The server's sources (tags, Music & Artist Information plugin) read the music folder and can wake a sleeping drive (#383), so like Lyrion's own web pages they're asked only for what's on screen: the tab or Lyrics window being looked at, once something has played since the app opened. Every other lookup is online only
+// The server's Music & Artist Information plugin reads the music folder and can wake a sleeping drive (#383), so like Lyrion's own web pages it's asked only for what's on screen: the tab or Lyrics window being looked at, once something has played since the app opened. Every other lookup is online only, plus the file's own lyrics tag, which Lyrion has in its database
 let playedSinceOpening = false
 export const hasPlayed = () => playedSinceOpening || (playedSinceOpening = app.nowPlaying?.mode === 'play')
 // Radio and other streams: flagged by Lyrion, or a negative (in-memory) track id, or anything that isn't a file

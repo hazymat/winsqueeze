@@ -89,8 +89,8 @@ public sealed class TrackInfo
     // ---- On the server ----
     async Task<Result?> FromTagsAsync(Request request)
     {
-        if (request.TrackId <= 0 || App.IsOffline || request.Remote || request.OnlineOnly) return null;
-        var songInfo = await App.ServerRequestAsync("", "songinfo", 0, 100, $"track_id:{request.TrackId}", "tags:W");
+        if (request.TrackId <= 0 || App.IsOffline || request.Remote) return null; // asked in early lookups too: Lyrion answers from its own database, so the music drive stays asleep (#383)
+        var songInfo = await App.ServerRequestAsync("", "songinfo", 0, 100, $"track_id:{request.TrackId}", "tags:w"); // w = lyrics; W is the release type
         if (!songInfo.TryGetProperty("songinfo_loop", out var fields)) return null;
         foreach (var field in fields.EnumerateArray()) if (LyrionClient.ReadString(field, "lyrics") is { Length: > 0 } lyrics) return LyricsFound(request, lyrics, L.T("The file's own tags"));
         return null;
