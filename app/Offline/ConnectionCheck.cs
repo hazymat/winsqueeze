@@ -70,6 +70,18 @@ public static class ConnectionCheck
         catch { return "error"; }
     }
 
+    // The whole chain of a failed request for the log: the outer message alone ("An error occurred while sending the request") never says wrong port, https or reset
+    public static string ErrorDetail(Exception requestError)
+    {
+        var errorParts = new List<string>();
+        for (var currentError = requestError; currentError != null && errorParts.Count < 5; currentError = currentError.InnerException)
+        {
+            var errorKind = currentError switch { HttpRequestException { StatusCode: { } httpStatus } => $" (HTTP {(int)httpStatus})", HttpRequestException httpError when httpError.HttpRequestError != HttpRequestError.Unknown => $" ({httpError.HttpRequestError})", SocketException socketError => $" ({socketError.SocketErrorCode})", _ => "" };
+            errorParts.Add(currentError.GetType().Name + errorKind + ": " + currentError.Message);
+        }
+        return string.Join(" <- ", errorParts);
+    }
+
     // logs\connection.log: when and why the app went offline and came back; no addresses. Kept to its last 300 lines
     public static void Log(string line)
     {
