@@ -71,7 +71,7 @@ public sealed class PlayerSession
         }
         catch (Exception pollError)
         {
-            LastPollError = pollError is TaskCanceledException ? $"no reply in {WinSqueeze.Offline.ConnectionCheck.ReplyTimeoutSeconds} s" : pollError.GetType().Name + ": " + pollError.Message;
+            LastPollError = pollError is TaskCanceledException ? $"no reply in {WinSqueeze.Offline.ConnectionCheck.ReplyTimeoutSeconds} s" : WinSqueeze.Offline.ConnectionCheck.ErrorDetail(pollError);
             // Only a server that can't be reached counts towards going offline; slow or erroring replies with the port answering stay online
             if (!App.IsOffline && App.Settings.ActiveProfile is { } profile && await WinSqueeze.Offline.ConnectionCheck.PortProblemAsync(profile) == "")
             {
