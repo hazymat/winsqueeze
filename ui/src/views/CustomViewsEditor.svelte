@@ -36,6 +36,8 @@
       <label class="switch"><input type="checkbox" checked={view.Enabled} onchange={() => change(view.Id, copy => copy.Enabled = !copy.Enabled)} />{t('Show')}</label>
       <input class="name" value={view.Name} aria-label={t('Name')} onchange={(event) => change(view.Id, copy => copy.Name = (event.currentTarget as HTMLInputElement).value.trim() || t('Untitled view'))} />
       <label class="group" title={t('Views with the same sidebar menu appear together under one sidebar entry')}>{t('Sidebar menu')} <input list="custom-view-groups" value={view.Group} placeholder={t('none (own entry)')} onchange={(event) => change(view.Id, copy => copy.Group = (event.currentTarget as HTMLInputElement).value.trim())} /></label>
+      <!-- Menu names other views use, one click to join them -->
+      {#each groupNames.filter(groupName => groupName !== view.Group) as groupName}<button class="menu-name no-hold" onclick={() => change(view.Id, copy => copy.Group = groupName)}>{groupName}</button>{/each}
       <span class="grow"></span>
       <button class="ghost arrow-button no-hold" aria-label={t('Move up')} title={t('Move up')} disabled={position === 0} onclick={() => moveView(position, position - 1)}>↑</button>
       <button class="ghost arrow-button no-hold" aria-label={t('Move down')} title={t('Move down')} disabled={position === views.length - 1} onclick={() => moveView(position, position + 1)}>↓</button>
@@ -83,6 +85,8 @@
   input, select { background: var(--bg, transparent); color: var(--fg); border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; font: inherit; font-size: 13px; }
   .switch, .group { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
   .group input { width: 150px; }
+  .menu-name { background: none; border: 0; padding: 0 2px; color: var(--accent); cursor: pointer; font: inherit; font-size: 12px; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .menu-name:hover { text-decoration: underline; }
   .arrow-button { padding: 3px 9px; }
   .arrow { color: var(--fg-quiet); }
   .remove, .chip button { background: none; border: 0; color: var(--fg-quiet); cursor: pointer; font: inherit; padding: 0 4px; }
