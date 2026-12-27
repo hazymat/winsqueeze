@@ -2874,11 +2874,11 @@
  "v1.30.559": {
   "assets": {
    "WinSqueeze-1.30.559-dev-full.nupkg": 4,
-   "WinSqueeze-1.30.559-stable-full.nupkg": 2,
-   "WinSqueeze-Portable.exe": 3,
-   "WinSqueeze-Setup.exe": 3,
+   "WinSqueeze-1.30.559-stable-full.nupkg": 3,
+   "WinSqueeze-Portable.exe": 4,
+   "WinSqueeze-Setup.exe": 4,
    "releases.dev.json": 4,
-   "releases.stable.json": 2
+   "releases.stable.json": 3
   },
   "prerelease": false,
   "published": "2026-12-26T12:03:19Z"
