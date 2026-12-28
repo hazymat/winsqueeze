@@ -193,7 +193,7 @@ Each tab tries its ticked sources in order and shows the first that has somethin
 | Tab | Sources (default order) |
 |---|---|
 | Artist | Server plugin (Lyrion's Music & Artist Information: `musicartistinfo biography` and `artistphoto`), Wikipedia (the artist found on MusicBrainz, its Wikidata link naming the English Wikipedia page, whose introduction is shown), Last.fm (only with the user's own API key; off until one is entered) |
-| Album | Server plugin (`musicartistinfo albumreview`), Wikipedia (the release group found on MusicBrainz, then as for Artist), Last.fm |
+| Album | Server plugin (`musicartistinfo albumreview`; skipped when it returns the artist's own page, as it can for self-titled albums), Wikipedia (the release group found on MusicBrainz, then as for Artist), Last.fm |
 | Lyrics | The file's own tags (Lyrion's lyrics tag), server plugin (`musicartistinfo lyrics`), LRCLIB |
 
 Radio and other streams skip the server plugin and go straight to the online sources: the plugin looks in the music folder for pictures and lyric files, which would wake a sleeping music drive. For the same reason the plugin is asked only on demand, as Lyrion's own web pages do: for the Artist, Album or Lyrics tab being looked at, or the Lyrics window, and only once something has played since the app opened. Lookups made early (as a track starts, for the tabs not showing, and for the transport bar's Lyrics button) use the online sources, plus the file's own lyrics tag, which Lyrion answers from its database (songinfo tag `w`) without touching the music folder; opening a tab asks again in full. Streams count as streams when Lyrion flags them remote, their track id is negative, or their URL isn't a file.
