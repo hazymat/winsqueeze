@@ -56,23 +56,6 @@ jobs:
           dotnet publish app/WinSqueeze.csproj -c Release -o publish/portable -p:Version=$version -p:WinSqueezePortable=true -p:PublishSingleFile=true -p:IncludeAllContentForSelfExtract=true -p:EnableCompressionInSingleFile=true
           New-Item -ItemType Directory -Force downloads | Out-Null
           Copy-Item publish/portable/WinSqueeze.exe downloads/WinSqueeze-Portable.exe
-      - name: TEMP portable check
-        if: github.event_name == 'pull_request'
-        shell: pwsh
-        timeout-minutes: 6
-        run: |
-          $home1 = New-Item -ItemType Directory -Force "$env:RUNNER_TEMP/portable-check"; Copy-Item downloads/WinSqueeze-Portable.exe $home1; $exe = "$home1/WinSqueeze-Portable.exe"; $fixed = "$home1/WinSqueeze-data/squeezelite"; $player = "$fixed/squeezelite-ffmpeg-x64.exe"
-          $good = (Get-FileHash vendor/squeezelite/squeezelite-ffmpeg-x64.exe).Hash
-          function Launch { $app = Start-Process $exe -PassThru; Start-Sleep 40; "running: $(-not $app.HasExited)"; Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue; Start-Sleep 3 }
-          Launch; Get-ChildItem $fixed | Format-Table Name, Length, LastWriteTime
-          if ((Get-FileHash $player).Hash -ne $good) { throw "first run: not placed" }
-          $created = (Get-Item $player).CreationTimeUtc; Launch
-          if ((Get-Item $player).CreationTimeUtc -ne $created) { throw "second run: replaced needlessly" }
-          Copy-Item "$env:SystemRoot/System32/ping.exe" $player -Force; $busy = Start-Process $player "-t 127.0.0.1" -PassThru; Start-Sleep 2; "old player busy: $(-not $busy.HasExited)"
-          Launch; Get-ChildItem $fixed | Format-Table Name, Length, LastWriteTime
-          if ((Get-FileHash $player).Hash -ne $good) { throw "changed player in use: not replaced" }
-          & $player -l; "player exit $LASTEXITCODE"; Get-ChildItem "$env:TEMP/.net" -Recurse -Depth 1 | Select-Object FullName
-          Stop-Process -Id $busy.Id -Force -ErrorAction SilentlyContinue; $global:LASTEXITCODE = 0
       - uses: actions/upload-artifact@v4
         with: { name: WinSqueeze-Portable, path: downloads/WinSqueeze-Portable.exe }
       - name: Package and publish release
