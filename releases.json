@@ -2873,11 +2873,11 @@
  },
  "v1.30.559": {
   "assets": {
-   "WinSqueeze-1.30.559-dev-full.nupkg": 7,
+   "WinSqueeze-1.30.559-dev-full.nupkg": 8,
    "WinSqueeze-1.30.559-stable-full.nupkg": 8,
    "WinSqueeze-Portable.exe": 7,
-   "WinSqueeze-Setup.exe": 9,
-   "releases.dev.json": 7,
+   "WinSqueeze-Setup.exe": 10,
+   "releases.dev.json": 8,
    "releases.stable.json": 8
   },
   "prerelease": false,
@@ -2896,14 +2896,25 @@
  },
  "v1.31.564": {
   "assets": {
-   "WinSqueeze-1.31.564-dev-delta.nupkg": 5,
-   "WinSqueeze-1.31.564-dev-full.nupkg": 5,
+   "WinSqueeze-1.31.564-dev-delta.nupkg": 7,
+   "WinSqueeze-1.31.564-dev-full.nupkg": 7,
+   "WinSqueeze-Portable.exe": 2,
+   "WinSqueeze-Setup.exe": 1,
+   "releases.dev.json": 7
+  },
+  "prerelease": true,
+  "published": "2026-12-27T22:07:32Z"
+ },
+ "v1.31.566": {
+  "assets": {
+   "WinSqueeze-1.31.566-dev-delta.nupkg": 5,
+   "WinSqueeze-1.31.566-dev-full.nupkg": 5,
    "WinSqueeze-Portable.exe": 2,
    "WinSqueeze-Setup.exe": 1,
    "releases.dev.json": 5
   },
   "prerelease": true,
-  "published": "2026-12-27T22:07:32Z"
+  "published": "2026-12-28T12:21:44Z"
  },
  "v1.4.139": {
   "assets": {
