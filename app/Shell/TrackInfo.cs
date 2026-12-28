@@ -112,13 +112,28 @@ public sealed class TrackInfo
             case "album":
                 parameters.AddRange(new object[] { "albumreview", $"artist:{request.Artist}", $"album:{request.Album}" }); if (request.AlbumId != "" && !request.Remote) parameters.Add($"album_id:{request.AlbumId}");
                 var review = await App.ServerRequestAsync("", parameters.ToArray());
-                return LyrionClient.ReadString(review, "albumreview") is { Length: > 0 } reviewText && LyrionClient.ReadString(review, "error") == "" ? Found(request, HtmlToText(reviewText), source) : null;
+                if (LyrionClient.ReadString(review, "albumreview") is not { Length: > 0 } reviewText || LyrionClient.ReadString(review, "error") != "") return null;
+                return await IsArtistPageAsync(request, HtmlToText(reviewText)) ? null : Found(request, HtmlToText(reviewText), source);
             default:
                 parameters.Add("lyrics");
                 if (request.TrackId > 0) parameters.Add($"track_id:{request.TrackId}"); else parameters.AddRange(new object[] { $"artist:{request.Artist}", $"title:{request.Title}" });
                 var lyrics = await App.ServerRequestAsync(request.Remote ? App.Session.PlayerId : "", parameters.ToArray());
                 return LyrionClient.ReadString(lyrics, "lyrics") is { Length: > 0 } lyricsText && LyrionClient.ReadString(lyrics, "error") == "" ? LyricsFound(request, lyricsText, source) : null;
         }
+    }
+
+    // The plugin searches Wikipedia by album title, so a self-titled album can come back with the artist's own page: the same opening as the plugin's biography or the online artist text. The next source is tried instead
+    async Task<bool> IsArtistPageAsync(Request request, string reviewText)
+    {
+        var biographyParameters = new List<object> { "musicartistinfo", "biography", $"artist:{request.Artist}" }; if (request.ArtistId != "") biographyParameters.Add($"artist_id:{request.ArtistId}");
+        try { if (SameOpening(reviewText, HtmlToText(LyrionClient.ReadString(await App.ServerRequestAsync("", biographyParameters.ToArray()), "biography")))) return true; } catch { }
+        try { return await LookupAsync(request with { Kind = "artist", OnlineOnly = true }) is { Found: true } onlineArtist && SameOpening(reviewText, onlineArtist.Text); } catch { return false; }
+    }
+    static bool SameOpening(string firstText, string secondText)
+    {
+        const int openingLength = 60; // letters and digits: past the name, into what the page says it is
+        string firstOpening = Normalise(firstText), secondOpening = Normalise(secondText);
+        return firstOpening.Length >= openingLength && secondOpening.Length >= openingLength && firstOpening[..openingLength] == secondOpening[..openingLength];
     }
 
     // ---- Online: only the artist, album and track names are sent ----
