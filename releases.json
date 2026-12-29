@@ -2875,7 +2875,7 @@
   "assets": {
    "WinSqueeze-1.30.559-dev-full.nupkg": 9,
    "WinSqueeze-1.30.559-stable-full.nupkg": 8,
-   "WinSqueeze-Portable.exe": 9,
+   "WinSqueeze-Portable.exe": 10,
    "WinSqueeze-Setup.exe": 10,
    "releases.dev.json": 9,
    "releases.stable.json": 8
@@ -2920,7 +2920,7 @@
   "assets": {
    "WinSqueeze-1.31.569-dev-delta.nupkg": 4,
    "WinSqueeze-1.31.569-dev-full.nupkg": 4,
-   "WinSqueeze-Portable.exe": 1,
+   "WinSqueeze-Portable.exe": 4,
    "WinSqueeze-Setup.exe": 1,
    "releases.dev.json": 4
   },
