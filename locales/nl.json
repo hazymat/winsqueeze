@@ -1393,5 +1393,8 @@
   "Created today": "Vandaag gemaakt",
   "Created yesterday": "Gisteren gemaakt",
   "Created {count} day ago": "{count} dag geleden gemaakt",
-  "Created {count} days ago": "{count} dagen geleden gemaakt"
+  "Created {count} days ago": "{count} dagen geleden gemaakt",
+  "Each block is one hour": "Elk blokje is één uur",
+  "{count} genre": "{count} genre",
+  "{count} genres": "{count} genres"
 }

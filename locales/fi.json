@@ -1393,5 +1393,8 @@
   "Created today": "Luotu tänään",
   "Created yesterday": "Luotu eilen",
   "Created {count} day ago": "Luotu {count} päivä sitten",
-  "Created {count} days ago": "Luotu {count} päivää sitten"
+  "Created {count} days ago": "Luotu {count} päivää sitten",
+  "Each block is one hour": "Jokainen lohko on yksi tunti",
+  "{count} genre": "{count} tyylilaji",
+  "{count} genres": "{count} tyylilajia"
 }

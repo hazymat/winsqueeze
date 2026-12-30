@@ -1393,5 +1393,8 @@
   "Created today": "Utworzono dzisiaj",
   "Created yesterday": "Utworzono wczoraj",
   "Created {count} day ago": "Utworzono {count} dzień temu",
-  "Created {count} days ago": "Utworzono {count} dzień temu|Utworzono {count} dni temu|Utworzono {count} dni temu"
+  "Created {count} days ago": "Utworzono {count} dzień temu|Utworzono {count} dni temu|Utworzono {count} dni temu",
+  "Each block is one hour": "Każdy blok to jedna godzina",
+  "{count} genre": "{count} gatunek",
+  "{count} genres": "{count} gatunek|{count} gatunki|{count} gatunków"
 }

@@ -1393,5 +1393,8 @@
   "Created today": "Skapad i dag",
   "Created yesterday": "Skapad i går",
   "Created {count} day ago": "Skapad för {count} dag sedan",
-  "Created {count} days ago": "Skapad för {count} dagar sedan"
+  "Created {count} days ago": "Skapad för {count} dagar sedan",
+  "Each block is one hour": "Varje block är en timme",
+  "{count} genre": "{count} genre",
+  "{count} genres": "{count} genrer"
 }

@@ -1393,5 +1393,8 @@
   "Created today": "Vytvořeno dnes",
   "Created yesterday": "Vytvořeno včera",
   "Created {count} day ago": "Vytvořeno před {count} dnem",
-  "Created {count} days ago": "Vytvořeno před {count} dnem|Vytvořeno před {count} dny|Vytvořeno před {count} dny"
+  "Created {count} days ago": "Vytvořeno před {count} dnem|Vytvořeno před {count} dny|Vytvořeno před {count} dny",
+  "Each block is one hour": "Každý blok je jedna hodina",
+  "{count} genre": "{count} žánr",
+  "{count} genres": "{count} žánr|{count} žánry|{count} žánrů"
 }

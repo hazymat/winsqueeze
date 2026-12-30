@@ -1393,5 +1393,8 @@
   "Created today": "Opprettet i dag",
   "Created yesterday": "Opprettet i går",
   "Created {count} day ago": "Opprettet for {count} dag siden",
-  "Created {count} days ago": "Opprettet for {count} dager siden"
+  "Created {count} days ago": "Opprettet for {count} dager siden",
+  "Each block is one hour": "Hver blokk er én time",
+  "{count} genre": "{count} sjanger",
+  "{count} genres": "{count} sjangre"
 }

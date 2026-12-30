@@ -1393,5 +1393,8 @@
   "Created today": "今天创建",
   "Created yesterday": "昨天创建",
   "Created {count} day ago": "{count} 天前创建",
-  "Created {count} days ago": "{count} 天前创建"
+  "Created {count} days ago": "{count} 天前创建",
+  "Each block is one hour": "每格代表一小时",
+  "{count} genre": "{count} 个流派",
+  "{count} genres": "{count} 个流派"
 }

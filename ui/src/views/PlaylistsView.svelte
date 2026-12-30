@@ -5,7 +5,7 @@
   import ViewModes from '../parts/ViewModes.svelte'
   import Dropdown from '../parts/Dropdown.svelte'
   import CoverMosaic from '../parts/CoverMosaic.svelte'
-  import { facts, loadFacts, readFacts, sizeText, madeText } from '../lib/playlistFacts.svelte'
+  import { facts, loadFacts, readFacts, sizeText, lengthText, madeText, blocksFor, hourBlocks } from '../lib/playlistFacts.svelte'
   import { untrack } from 'svelte'
   import { live, artUrl } from '../bridge'
   import { app, ui, openView, toast, formatTime, newPlaylist, playlist, readSetting, writeSetting } from '../state.svelte'
@@ -41,6 +41,7 @@
   const plain = (text: string) => (text ?? '').toLowerCase()
   const shown = $derived(ui.search.length >= 2 ? items.filter(item => plain(item.playlist ?? item.title).includes(plain(ui.search))) : items)
   const listed = $derived.by(() => { if (playlistId) return []; const sizeOf = (item: any) => sort === 'name' ? 0 : factsOf(item)?.[sort as 'made' | 'seconds' | 'count'] ?? 0; return shown.slice().sort((first, second) => sizeOf(second) - sizeOf(first) || String(first.playlist).localeCompare(String(second.playlist), undefined, { sensitivity: 'base', numeric: true })) })
+  const blocks = $derived(blocksFor(listed.reduce((longest, item) => Math.max(longest, factsOf(item)?.seconds ?? 0), 0)))
   const totalSeconds = $derived(items.reduce((total, item) => total + Number(item.duration || 0), 0))
   async function play(id: string, name: string, start = 0) { await live(['playlistcontrol', 'cmd:load', `playlist_id:${id}`], true); if (start) await live(['playlist', 'index', start], true); toast(t('Playing {items}', { items: name })) }
   // Editing a saved playlist on the server: reorder and remove, each with Undo
@@ -94,7 +95,7 @@
     <div class="playlist" data-select-key={String(item.id)} title={known?.artists.join(', ') || item.playlist}>
       <button class="open" onclick={() => openView({ kind: 'playlist', key: String(item.id), title: item.playlist })}>
         <span class="collage"><CoverMosaic covers={known?.covers ?? []} name={item.playlist} rich={layout !== 'list'} size={layout === 'tiles' ? 300 : 160} /></span>
-        <span class="about"><span class="name">{item.playlist}</span>{#if layout !== 'list'}<span class="fact">{known?.artists.join(', ') || '\u00a0'}</span>{/if}<span class="fact size">{known ? sizeText(known) : '\u00a0'}</span><span class="fact">{known ? madeText(known) || '\u00a0' : '\u00a0'}</span></span>
+        <span class="about"><span class="name">{item.playlist}</span>{#if layout !== 'list'}<span class="fact">{known?.artists.join(', ') || '\u00a0'}</span>{/if}<span class="fact size">{known ? sizeText(known) : '\u00a0'}</span><span class="time">{#if known?.seconds}<span class="fact size">{lengthText(known.seconds)}</span><span class="blocks" title={t('Each block is one hour')}>{#each hourBlocks(known.seconds, blocks) as filled}<i><b style:width="{filled * 100}%"></b></i>{/each}</span>{:else}{'\u00a0'}{/if}</span><span class="fact">{known ? madeText(known) || '\u00a0' : '\u00a0'}</span></span>
       </button>
       <button class="play" title={t('Play')} aria-label={t('Play') + ' ' + item.playlist} onclick={() => play(String(item.id), item.playlist)}><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor" /></svg></button>
     </div>
@@ -115,6 +116,8 @@
   .about { display: flex; flex-direction: column; gap: 2px; min-width: 0; } .list .about { flex: 1; flex-direction: row; align-items: baseline; gap: 14px; }
   .name { font-weight: 600; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; } .list .name { flex: 1; min-width: 0; -webkit-line-clamp: 1; line-clamp: 1; font-weight: 400; }
   .fact { color: var(--fg-quiet); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .fact.size { color: var(--fg); opacity: 0.85; } .list .fact { min-width: 150px; text-align: right; font-variant-numeric: tabular-nums; }
+  .time { display: flex; align-items: center; gap: 10px; min-width: 0; font-size: 12px; } .blocks { flex: 1; display: flex; gap: 2px; min-width: 30px; max-width: 160px; } .blocks i { flex: 1; height: 5px; border-radius: 1.5px; overflow: hidden; background: color-mix(in srgb, var(--fg) 16%, transparent); } .blocks b { display: block; height: 100%; background: var(--accent); }
+  .time .fact { min-width: 82px; } .list .time { width: 180px; flex: none; } @media (max-width: 760px) { .list .time { width: 128px; } .list .open { gap: 10px; } .list .about { gap: 10px; } .list .about > .fact { min-width: 0; } }
   .play { position: absolute; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: var(--accent); color: var(--on-accent); cursor: pointer; opacity: 0; transition: opacity 120ms; box-shadow: 0 4px 14px var(--shadow); }
   .playlist:hover .play, .play:focus-visible { opacity: 1; } .play:hover { filter: brightness(1.1); }
   .tiles .play { right: 16px; top: 16px; } .cards .play { left: 40px; top: 50%; transform: translateY(-50%); } .list .play { right: 10px; top: 50%; transform: translateY(-50%); width: 32px; height: 32px; opacity: 1; background: none; color: var(--accent); box-shadow: none; } .list .play:hover { background: var(--accent-soft); }

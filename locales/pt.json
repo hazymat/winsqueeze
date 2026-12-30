@@ -1393,5 +1393,8 @@
   "Created today": "Criada hoje",
   "Created yesterday": "Criada ontem",
   "Created {count} day ago": "Criada há {count} dia",
-  "Created {count} days ago": "Criada há {count} dias"
+  "Created {count} days ago": "Criada há {count} dias",
+  "Each block is one hour": "Cada bloco é uma hora",
+  "{count} genre": "{count} género",
+  "{count} genres": "{count} géneros"
 }
