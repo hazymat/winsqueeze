@@ -3,7 +3,7 @@
   import { trackArt, serverArt, query, sendToShell } from '../bridge'
   import { isDamaged } from '../lib/damaged.svelte'
   import { fit } from '../lib/fit'
-  import { infoQuery, infoKinds, hasPlayed } from '../lib/nowPlayingInfo'
+  import { infoQuery, infoKinds, hasPlayed, isStream } from '../lib/nowPlayingInfo'
   import { app, currentTrack, openView, openSection, personView, ui, toast, writeSetting, formatTime } from '../state.svelte'
   import Icon from './Icon.svelte'
   import Meters from './Meters.svelte'
@@ -35,12 +35,15 @@
     }
   })
   // A lookup that failed (network, MusicBrainz busy) is asked again twice before the tab gives up on this track; an online answer arriving after the full one is dropped
-  function fetchInfo(kind: string, playing: any, key: string, mode: string, attempt: number) { infoQuery(kind, playing, mode === 'full').then(result => { if (infoFor !== key || infoAsked[kind] !== mode) return; if (result?.error && attempt < 3) { setTimeout(() => { if (infoFor === key && infoAsked[kind] === mode) fetchInfo(kind, playing, key, mode, attempt + 1) }, attempt * 5000); return } info = Object.assign({}, info, { [kind]: result?.error ? { found: false } : result ?? { found: false } }) }) }
+  function fetchInfo(kind: string, playing: any, key: string, mode: string, attempt: number) { infoQuery(kind, playing, mode === 'full').then(result => { if (infoFor !== key || infoAsked[kind] !== mode) return; if (result?.error && attempt < 3) { setTimeout(() => { if (infoFor === key && infoAsked[kind] === mode) fetchInfo(kind, playing, key, mode, attempt + 1) }, attempt * 5000); return } info = Object.assign({}, info, { [kind]: result?.error ? { found: false, busy: true } : result ?? { found: false } }); if (result?.busy) setTimeout(() => { if (infoFor === key && infoAsked[kind] === mode) fetchInfo(kind, playing, key, mode, attempt) }, busyRetryMs) }) }
+  const busyRetryMs = 15000 // a source couldn't answer: asked again while the track plays
   // Timeline albums you have: matched on the album title among this artist's own albums in the library, so they open from the timeline
   let ownedAlbums = $state<Record<string, { key: string, title: string }>>({}), ownedFor = ''
   const titleKey = (title: string) => String(title ?? '').toLowerCase().replace(/\s*[([][^)\]]*(remaster|edition|deluxe|expanded|anniversary|bonus)[^)\]]*[)\]]/g, '').replace(/&/g, 'and').replace(/[^\p{L}\p{N}]+/gu, '')
+  // On a stream the artist and album are the song's own, found by the lookup: the stream's album is often the programme
+  const songAlbum = $derived(track && isStream(track) ? (info.album?.heading || '') : track?.album ?? '')
   $effect(() => {
-    const artist = track?.artist ?? '', timeline = info.timeline
+    const timeline = info.timeline, artist = (track && isStream(track) ? timeline?.heading : track?.artist) ?? ''
     if (!artist || !timeline?.found || ownedFor === artist) return
     ownedFor = artist
     personView('artist', artist).then(view => query('artistAlbums', { key: view.key, sort: 'year' })).then(albums => { const byTitle: Record<string, { key: string, title: string }> = {}; for (const album of albums?.own ?? []) byTitle[titleKey(album.title)] = { key: String(album.key), title: album.title }; if (ownedFor === artist) ownedAlbums = byTitle })
@@ -51,6 +54,7 @@
   const diedYear = $derived(bornYear ? (info.timeline.events.find((event: any) => event.kind === 'end')?.year ?? 0) : 0)
   const timelineTitle = (event: any) => ({ member: t('Joined {name}', { name: event.title }), label: t('Signed to {name}', { name: event.title }), award: t('Won {name}', { name: event.title }), nominated: t('Nominated: {name}', { name: event.title }) } as Record<string, string>)[event.kind] ?? event.title
   const timelineDetail = (event: any) => [event.detail, event.endYear && event.endYear !== event.year ? t('until {year}', { year: event.endYear }) : ''].filter(Boolean).join(' · ')
+  const notFound = (result: any) => result.unnamed ? t('No song is named at the moment') : result.busy ? t('The music database is busy. Trying again…') : ''
   const missing = (kind: string) => info[kind] && info[kind] !== 'loading' && !info[kind].found
   const chooseTab = (key: string) => { ui.infoTab = key; writeSetting('infoTab', key) }
   // The shell sends tidy blocks: paragraphs, "## " headings and "• " lists. Long text shows its opening, the rest behind Show more
@@ -61,7 +65,7 @@
   const pending = (value: any) => value === undefined || value === 'loading'
   // Album is the review; Credits opens from a button above it, like the artist Timeline
   let showCredits = $state(false)
-  const albumName = $derived(track?.album ?? '')
+  const albumName = $derived((track?.album ?? '') + (track && isStream(track) ? '|' + track.title : ''))
   $effect(() => { albumName; showCredits = false }) // a new album opens on its review
   // The album's own tags, from the library index (local tracks only): shown first on Album, apart from anything looked up online
   let albumTags = $state<any>(null), tagsFor = ''
@@ -101,7 +105,7 @@
   let showTimeline = $state(false)
   // On opening the timeline, the album playing now sits mid-view in whichever box scrolls (the panel, or the whole page when narrow)
   function centrePlaying(list: HTMLElement) { requestAnimationFrame(() => { const row = list.querySelector('.event.playing'); let box = list.parentElement; while (box && !(box.scrollHeight > box.clientHeight && /auto|scroll/.test(getComputedStyle(box).overflowY))) box = box.parentElement; if (!row || !box) return; const rowRect = row.getBoundingClientRect(), boxRect = box.getBoundingClientRect(); box.scrollTop += rowRect.top - boxRect.top - (box.clientHeight - rowRect.height) / 2 }) }
-  const artistName = $derived(track?.artist ?? '') // a string, so status polls (a new track object each time) don't count as a change
+  const artistName = $derived((track?.artist ?? '') + (track && isStream(track) && !track.artist ? '|' + track.title : '')) // a string, so status polls (a new track object each time) don't count as a change
   $effect(() => { artistName; showTimeline = false }) // a new artist opens on their bio
   // Credits: who played, wrote and produced it. People are grouped by what they did, each with their roles and the tracks they're on; the playing track's people come first
   const creditGroups = [['performer', t('Performers')], ['writer', t('Writers')], ['production', t('Production')], ['artwork', t('Artwork and notes')]]
@@ -169,11 +173,11 @@
                     <li class="year-group"><div class="year">{group.year}{#if bornYear && group.year > bornYear && (!diedYear || group.year <= diedYear) && !group.events.some(event => event.kind === 'start')}<span class="age">{t('age {age}', { age: group.year - bornYear })}</span>{/if}</div>
                       {#each group.events as event}
                         {@const owned = event.kind === 'album' ? ownedAlbums[titleKey(event.title)] : null}
-                        <div class="event {event.kind}" class:playing={event.kind === 'album' && titleKey(event.title) === titleKey(track?.album ?? '')}>
+                        <div class="event {event.kind}" class:playing={event.kind === 'album' && titleKey(event.title) === titleKey(songAlbum)}>
                           <span class="marker" aria-hidden="true">{event.kind === 'award' ? '★' : event.kind === 'nominated' ? '☆' : ''}</span>
                           {#if event.kind === 'album'}<span class="sleeve"><img src={`https://coverartarchive.org/release-group/${event.id}/front-250`} alt="" loading="lazy" onerror={(failed) => (failed.currentTarget as HTMLImageElement).remove()} /></span>{/if}
                           <div class="event-text"><div class="event-title">{timelineTitle(event)}</div>{#if timelineDetail(event)}<div class="event-detail">{timelineDetail(event)}</div>{/if}</div>
-                          {#if event.kind === 'album' && titleKey(event.title) === titleKey(track?.album ?? '')}<span class="now">{t('Playing')}</span>{:else if owned}<button class="owned" title={t('Open the album')} onclick={() => openView({ kind: 'album', key: owned.key, title: owned.title })}>{t('In your library')}</button>{/if}
+                          {#if event.kind === 'album' && titleKey(event.title) === titleKey(songAlbum)}<span class="now">{t('Playing')}</span>{:else if owned}<button class="owned" title={t('Open the album')} onclick={() => openView({ kind: 'album', key: owned.key, title: owned.title })}>{t('In your library')}</button>{/if}
                         </div>
                       {/each}
                     </li>
@@ -184,7 +188,7 @@
             {:else}
               {#if info.timeline?.found}<button class="callout-button" onclick={() => showTimeline = true}><svg class="drawing" viewBox="0 0 64 24" aria-hidden="true"><path d="M2 19h60" /><path d="M10 19v-7M24 19v-11M38 19v-6M52 19v-10" /><rect x="6.5" y="5" width="7" height="7" rx="1.2" /><rect x="20.5" y="1" width="7" height="7" rx="1.2" /><rect x="34.5" y="6" width="7" height="7" rx="1.2" /><rect x="48.5" y="2" width="7" height="7" rx="1.2" /><circle cx="10" cy="19" r="2.2" /><circle cx="24" cy="19" r="2.2" /><circle cx="38" cy="19" r="2.2" /><circle cx="52" cy="19" r="2.2" /></svg><span class="callout-text">{t('View artist timeline')}<small>{t('Bands, labels and albums, year by year')}</small></span><span class="chevron" aria-hidden="true">›</span></button>{/if}
               {#if pending(result)}<p class="quiet">{t('Looking…')}</p>
-              {:else if !result.found}<p class="quiet">{t('Nothing found about this artist')}</p>
+              {:else if !result.found}<p class="quiet">{notFound(result) || t('Nothing found about this artist')}</p>
               {:else}
                 {@const blocks = blocksOf(result.text)}{@const shown = expanded ? blocks.length : shortCount(blocks)}
                 <div class="info-head">{#if result.image}<img class="info-pic round" src={infoImage(result.image)} alt="" />{/if}<div><h2>{result.heading}</h2>{#if result.subheading}<div class="quiet">{result.subheading}</div>{/if}</div></div>
@@ -222,7 +226,7 @@
                 <dl class="tag-table">{#each tagRows(albumTags) as [label, value] (label)}<dt>{label}</dt><dd>{value}</dd>{/each}</dl>
               {/if}
               {#if pending(result)}<p class="quiet">{albumTags ? t('Looking online…') : t('Looking…')}</p>
-              {:else if !result.found}{#if !albumTags && !info.credits?.found}<p class="quiet">{t('Nothing found about this album')}</p>{/if}
+              {:else if !result.found}{#if !albumTags && !info.credits?.found}<p class="quiet">{notFound(result) || t('Nothing found about this album')}</p>{/if}
               {:else if albumTags}
               {@const blocks = blocksOf(result.text)}{@const shown = expanded ? blocks.length : shortCount(blocks)}
                 <div class="section-head">{t('From {source}', { source: result.source })}{#if result.link}<button class="link" onclick={() => sendToShell({ type: 'openUrl', url: result.link })}>{t('Read more')}</button>{/if}</div>

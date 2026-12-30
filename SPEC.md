@@ -206,6 +206,8 @@ The Artist tab is the bio (its opening, then Show more; the opening never ends o
 
 Artist and album text is never a disambiguation ("may refer to") page and must name the track's artist, or that source is skipped (this stops loose title matches, e.g. another song of the same name). It is tidied into paragraphs, headings and lists (Markdown, wiki and HTML formatting removed; references and link sections dropped), and long text shows its opening with Show more. The shell does the lookups (MusicBrainz is held to one request a second, every request carries a WinSqueeze User-Agent) and keeps the results for the session. Online sources are sent only the artist, album and track names. The plugin is used only when the server has it (`can musicartistinfo biography ?`).
 
+Songs on streams (radio programmes, stations, any service): the lookups are about the song the stream names, never the programme. `StreamSong` tidies what the stream says ("Artist - Song" titles, channel names, guests; a sentence about the programme means no song is named), and the album the song came out on is found by artist and title on MusicBrainz, then Apple's iTunes Search when MusicBrainz is busy or doesn't know. The stream's own album counts only when the song is on an album of that name, or nobody knows the song. Lyrics are timed only when the stream is as long as the song. The server plugin is asked as for library tracks: only for the tab on screen. A lookup a source couldn't answer says the music database is busy and is asked again every 15 seconds, never "Nothing found".
+
 MusicBrainz is asked at most once a second; a busy answer (503, 429, timeout) is retried twice, then MusicBrainz is left alone for two minutes. Every MusicBrainz and Wikidata answer is kept on disk (<data>\InfoCache) for 30 days, so an artist or album is looked up once a month at most, and an older copy is used while MusicBrainz can't answer. The timeline reads an artist's whole discography (100 release groups a page). Nothing is fetched in the background for music that isn't playing.
 
 ## Playback and fidelity
@@ -391,7 +393,7 @@ Unhandled errors, background task errors, WebView2 renderer failures and UI-thre
 
 ## Privacy
 
-Settings › About says: "The developer takes privacy seriously. Apart from update checks and the Artist, Album and Lyrics lookups (which you can turn off in Now playing views), WinSqueeze sends nothing outside your network." An expander, What leaves your network, tables each case: update checks (GitHub, the release list, no ID or usage data), Artist / Album / Lyrics (MusicBrainz, Wikipedia, Wikidata, Cover Art Archive, LRCLIB, Last.fm only with the user's key; artist, album and track names) and Send diagnostics (GitHub Discussions, only when the user posts it). Keep both accurate whenever a feature starts talking to the internet.
+Settings › About says: "The developer takes privacy seriously. Apart from update checks and the Artist, Album and Lyrics lookups (which you can turn off in Now playing views), WinSqueeze sends nothing outside your network." An expander, What leaves your network, tables each case: update checks (GitHub, the release list, no ID or usage data), Artist / Album / Lyrics (MusicBrainz, Wikipedia, Wikidata, Cover Art Archive, LRCLIB, iTunes Search for songs on streams, Last.fm only with the user's key; artist, album and track names) and Send diagnostics (GitHub Discussions, only when the user posts it). Keep both accurate whenever a feature starts talking to the internet.
 
 ## Languages
 
