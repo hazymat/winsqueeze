@@ -56,6 +56,7 @@ public sealed class LibraryQueries
             "performers" => WithCounts(connection, Query(connection, $"SELECT part_norm AS key, display AS name, role, {CountColumn} AS albums FROM people WHERE role IN ('conductor','band','soloist') AND {CountColumn}>0 AND ($role='' OR role=$role) ORDER BY sort_norm", ("$role", Text("role"))), "SELECT part_norm AS key, album_key FROM album_credits WHERE credit IN ('conductor','band','track')"),
             "genres" => WithCounts(connection, Query(connection, "SELECT g.id AS key, g.name, COUNT(DISTINCT tg.track_id) AS genreTracks FROM genres g JOIN track_genres tg ON tg.genre_id=g.id GROUP BY g.id ORDER BY g.name_norm"), "SELECT DISTINCT tg.genre_id AS key, at.album_key FROM track_genres tg JOIN album_tracks at ON at.track_id=tg.track_id"),
             "artistAlbums" => ArtistAlbums(connection, Text("key"), Text("sort")),
+            "ownedAlbums" => OwnedAlbums(connection, Text("key")),
             "composerAlbums" => new { own = AlbumsByCredit(connection, Text("key"), new[] { "composer" }, Text("sort")) },
             "performerAlbums" => new { own = AlbumsByCredit(connection, Text("key"), new[] { "conductor", "band", "track" }, Text("sort")) },
             "genreAlbums" => new { own = Query(connection, $"SELECT DISTINCT {albumColumns} FROM albums a JOIN album_tracks at ON at.album_key=a.key JOIN track_genres tg ON tg.track_id=at.track_id WHERE a.source=$source AND tg.genre_id=$genre ORDER BY {AlbumOrder(Text("sort"))}", ("$source", albumSource), ("$genre", Text("key"))) },
@@ -134,6 +135,19 @@ public sealed class LibraryQueries
         var appearsOn = AlbumsByCredit(connection, partNorm, appearsCredits, sort).Where(album => !ownKeys.Contains((string)album["key"]!)).ToList();
         var name = Query(connection, "SELECT display FROM people WHERE part_norm=$part LIMIT 1", ("$part", partNorm)).FirstOrDefault()?["display"];
         return new { name, own, appearsOn };
+    }
+
+    // Everything the artist is credited on (but not only as composer), by every name it goes by, for the timeline to find its albums: folder names (when folders are the albums) and Lyrion's own album titles.
+    // A Lyrion album opens as the folder it fills at least half of, else (a folder of odd downloads, a box of several albums) as itself
+    List<Dictionary<string, object?>> OwnedAlbums(SqliteConnection connection, string partNorm)
+    {
+        const string credited = "EXISTS (SELECT 1 FROM album_credits c WHERE c.album_key=a.key AND c.part_norm=$part AND c.credit<>'composer')";
+        const string ownFirst = "ORDER BY EXISTS (SELECT 1 FROM album_credits c WHERE c.album_key=a.key AND c.part_norm=$part AND c.credit='own') DESC, a.title_norm";
+        var shown = Query(connection, $"SELECT a.key, a.title, a.title AS name FROM albums a WHERE a.source=$source AND {credited} {ownFirst}", ("$source", albumSource), ("$part", partNorm));
+        if (albumSource == "t") return shown;
+        var folderOf = "SELECT f.key FROM album_tracks lyrion JOIN album_tracks shared ON shared.track_id=lyrion.track_id JOIN albums f ON f.key=shared.album_key AND f.source='f' WHERE lyrion.album_key=a.key GROUP BY f.key HAVING COUNT(*)*2>=f.track_count ORDER BY COUNT(*) DESC, f.title_norm LIMIT 1";
+        var tagged = Query(connection, $"SELECT COALESCE(folder.key, own.key) AS key, COALESCE(folder.title, own.name) AS title, own.name FROM (SELECT a.key, a.title AS name, ROW_NUMBER() OVER ({ownFirst}) AS place, ({folderOf}) AS folder_key FROM albums a WHERE a.source='t' AND {credited}) own LEFT JOIN albums folder ON folder.key=own.folder_key ORDER BY own.place", ("$part", partNorm));
+        return shown.Concat(tagged).ToList();
     }
 
     // Top-level lists: per row, how many of each second-level grouping its albums make (album artists, years, decades, formats) plus albums and tracks, so the list can show the count that matches the view's grouping
