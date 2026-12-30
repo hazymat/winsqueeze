@@ -225,6 +225,8 @@ public partial class MainWindow : Window
                 case "openEq": App.OpenEqualiser(); break;
                 case "openLyrics": App.OpenLyrics(message.TryGetProperty("fullScreen", out var lyricsFullScreen) && lyricsFullScreen.GetBoolean()); break;
                 case "toggleEq": App.ToggleEqualiser(); break;
+                case "hapticsReady": Shell.MouseHaptics.Prepare(new WindowInteropHelper(this).Handle); break;
+                case "knock": Shell.MouseHaptics.Knock(); break;
                 case "toggleRecording": App.Recorder.Toggle(App.Session.LastStatus); break;
                 case "openRecordings": Directory.CreateDirectory(App.Recorder.Folder); System.Diagnostics.Process.Start("explorer.exe", App.Recorder.Folder); break;
                 case "openRecording": var recordingFolder = App.Recorder.SessionFolder; System.Diagnostics.Process.Start("explorer.exe", $"\"{(Directory.Exists(recordingFolder) ? recordingFolder : App.Recorder.Folder)}\""); break; // the folder the last recording was saved in
@@ -415,6 +417,7 @@ public partial class MainWindow : Window
         // Windows draws the backdrop solid while the frame looks inactive; telling it the frame is still active keeps the glass (Appearance setting)
         const int WM_NCACTIVATE = 0x0086;
         if (messageId == WM_NCACTIVATE && wParam == IntPtr.Zero && glassActive && App.Settings.General.GlassWhenInactive) { handled = true; return DefWindowProc(windowHandle, messageId, (IntPtr)1, (IntPtr)(-1)); } // -1: don't paint a native caption over ours
+        if (messageId == 0x0219 /*WM_DEVICECHANGE*/) Shell.MouseHaptics.DevicesChanged();
         const int WM_SETTINGCHANGE = 0x001A, WM_THEMECHANGED = 0x031A, WM_DWMCOMPOSITIONCHANGED = 0x031E, WM_DWMCOLORIZATIONCOLORCHANGED = 0x0320;
         if (messageId is WM_SETTINGCHANGE or WM_THEMECHANGED or WM_DWMCOMPOSITIONCHANGED or WM_DWMCOLORIZATIONCOLORCHANGED && !restyleQueued && DateTime.UtcNow - lastRestyle > TimeSpan.FromSeconds(2)) // never loops on our own restyle
         {

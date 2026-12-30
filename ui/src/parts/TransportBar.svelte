@@ -9,6 +9,7 @@
   import Meters from './Meters.svelte'
   import FineControl from './FineControl.svelte'
   import { fineDrag, secondPixels, volumePitch } from '../lib/fineDrag'
+  import { knock, readyKnocks } from '../lib/knock'
   import { infoQuery } from '../lib/nowPlayingInfo'
   let { mini = false }: { mini?: boolean } = $props()
   let now = $state(Date.now())
@@ -54,7 +55,7 @@
     const send = () => { lastVolumeSent = Date.now(); command('mixer', 'volume', draggingVolume) }
     pressAndHold(event, clientX => { clearTimeout(volumeReleaseTimer); anchorX = clientX; anchorLevel = volume; fineVolume = draggingVolume = volume }, clientX => {
       const next = fineDrag(anchorLevel, anchorX, clientX, 100, window.innerWidth, 1 / volumePitch); anchorX = next.anchorX; fineVolume = Math.max(0, Math.min(100, next.level))
-      if (Math.round(fineVolume) !== draggingVolume) { draggingVolume = Math.round(fineVolume); if (Date.now() - lastVolumeSent > 60) send() }
+      if (Math.round(fineVolume) !== draggingVolume) { draggingVolume = Math.round(fineVolume); knock(); if (Date.now() - lastVolumeSent > 60) send() }
     }, dropped => {
       if (dropped) draggingVolume = volumeBefore
       send(); fineVolume = null; fineVolumeEnded = true; setTimeout(() => fineVolumeEnded = false); if (mini) showMiniVolume(); volumeReleaseTimer = window.setTimeout(() => draggingVolume = null, 1200) // the slider's own change event comes straight after
@@ -66,7 +67,7 @@
     const bar = event.currentTarget as HTMLElement, box = bar.getBoundingClientRect(), heldTrack = track?.id, top = duration
     let anchorX = 0, anchorLevel = 0
     pressAndHold(event, clientX => { loadWaveform(); anchorX = clientX; anchorLevel = fineSeconds = Math.max(0, Math.min(1, (clientX - box.left) / box.width)) * top }, clientX => {
-      const next = fineDrag(anchorLevel, anchorX, clientX, top, window.innerWidth, 1 / secondPixels); anchorX = next.anchorX; fineSeconds = Math.max(0, Math.min(top, next.level))
+      const next = fineDrag(anchorLevel, anchorX, clientX, top, window.innerWidth, 1 / secondPixels); anchorX = next.anchorX; const second = Math.floor(fineSeconds!); fineSeconds = Math.max(0, Math.min(top, next.level)); if (Math.floor(fineSeconds) !== second) knock()
     }, dropped => { if (!dropped && track?.id === heldTrack) command('time', Math.floor(fineSeconds!)); fineSeconds = null; fineSeekEnded = true; setTimeout(() => fineSeekEnded = false) }) // the click that follows letting go mustn't seek again
   }
   // The track's waveform, asked for when the mouse rests on the seek bar of a playing track or holds it, so nothing is read otherwise (#383). Streams have none
@@ -119,10 +120,10 @@
       <button class="play" onclick={() => command('pause', playing ? '1' : '0')} aria-label={playing ? t('Pause') : t('Play')}><Icon name={playing ? 'pause' : 'play'} size={20} /></button>
       <button class:scanning={scanDirection > 0} use:holdToScan={1} onclick={() => { if (!scanUsed) command('playlist', 'index', '+1'); scanUsed = false }} aria-label={t('Next')} title={t('Next (hold to fast-forward)')}><Icon name="next" /></button>
     </div>
-    {#if mini && miniVolume}<div class="seek-row mini-volume"><input type="range" min="0" max="100" value={volume} oninput={dragVolume} onpointerdown={holdVolume} onchange={releaseVolume} aria-label={t('Volume')} title={t('Volume (hold for fine control)')} /><span class="time">{volume}</span></div>
+    {#if mini && miniVolume}<div class="seek-row mini-volume"><input type="range" min="0" max="100" value={volume} oninput={dragVolume} onpointerenter={readyKnocks} onpointerdown={holdVolume} onchange={releaseVolume} aria-label={t('Volume')} title={t('Volume (hold for fine control)')} /><span class="time">{volume}</span></div>
     {:else}<div class="seek-row">
       <span class="time">{formatTime(position)}</span>
-      <div class="seek" role="slider" tabindex="0" aria-label={t('Seek')} title={t('Seek (hold for the big waveform)')} aria-valuenow={Math.round(position)} onpointerenter={() => { if (playing) waveformTimer = window.setTimeout(loadWaveform, 150) }} onpointerleave={() => clearTimeout(waveformTimer)} onpointerdown={holdSeek} onclick={seek} onkeydown={(event) => { if (event.key === 'ArrowRight') command('time', Math.round(position + 10)); if (event.key === 'ArrowLeft') command('time', Math.max(0, Math.round(position - 10))) }}>
+      <div class="seek" role="slider" tabindex="0" aria-label={t('Seek')} title={t('Seek (hold for the big waveform)')} aria-valuenow={Math.round(position)} onpointerenter={() => { readyKnocks(); if (playing) waveformTimer = window.setTimeout(loadWaveform, 150) }} onpointerleave={() => clearTimeout(waveformTimer)} onpointerdown={holdSeek} onclick={seek} onkeydown={(event) => { if (event.key === 'ArrowRight') command('time', Math.round(position + 10)); if (event.key === 'ArrowLeft') command('time', Math.max(0, Math.round(position - 10))) }}>
         <div class="fill" style:width={duration ? `${(position / duration) * 100}%` : '0'}></div>
       </div>
       <span class="time">{formatTime(duration)}</span>
@@ -132,10 +133,10 @@
     <div class="meter-anchor"><button class="pixel-meter" title={t('Equaliser (click to open or close)')} onclick={() => sendToShell({ type: 'toggleEq' })}><Analyser levels={meters.bands} compact={true} segments={14} /></button><Hint id="transport-eq" text={t('Click for EQ')} bubble /></div>
     <div class="volume">
       <FidelityBadge />
-      <input type="range" min="0" max="100" value={volume} oninput={dragVolume} onpointerdown={holdVolume} onchange={releaseVolume} aria-label={t('Volume')} title={t('Volume (hold for fine control)')} />
+      <input type="range" min="0" max="100" value={volume} oninput={dragVolume} onpointerenter={readyKnocks} onpointerdown={holdVolume} onchange={releaseVolume} aria-label={t('Volume')} title={t('Volume (hold for fine control)')} />
       <span class="volume-number" class:show={draggingVolume !== null}>{volume}</span>
       <button class="volume-icon" onclick={() => volumeOpen = !volumeOpen} aria-label={t('Volume')}><Icon name="volume" /></button>
-      {#if volumeOpen}<div class="volume-pop"><input type="range" min="0" max="100" value={volume} oninput={dragVolume} onpointerdown={holdVolume} onchange={releaseVolume} aria-label={t('Volume')} title={t('Volume (hold for fine control)')} /></div>{/if}
+      {#if volumeOpen}<div class="volume-pop"><input type="range" min="0" max="100" value={volume} oninput={dragVolume} onpointerenter={readyKnocks} onpointerdown={holdVolume} onchange={releaseVolume} aria-label={t('Volume')} title={t('Volume (hold for fine control)')} /></div>{/if}
     </div>
     {#if mini}<div class="mini-meters"><Meters size="large" /></div>{#if hasLyrics}<button class="mini-speaker" onclick={() => sendToShell({ type: 'openLyrics' })} title={t('Lyrics in a window of their own')}><Icon name="lyrics" size={16} /></button>{/if}<button class="mini-speaker" class:on={miniVolume} onclick={() => miniVolume ? miniVolume = false : showMiniVolume()} title={t('Volume (or scroll)')}><Icon name="volume" size={16} /></button><button class="pin" class:on={ui.pinned} onclick={() => { ui.pinned = !ui.pinned; sendToShell({ type: 'setTopmost', on: ui.pinned }) }} title={t('Always on top')}><Icon name="pin" size={16} /></button>{/if}
   </div>

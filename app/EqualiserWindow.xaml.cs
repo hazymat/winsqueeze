@@ -108,6 +108,8 @@ public partial class EqualiserWindow : Window
                     webView.CoreWebView2.PostWebMessageAsJson(JsonSerializer.Serialize(new { type = "eqPreamp", autoPreampDb = App.Equaliser.AutoPreampDb }));
                     break;
                 case "dragWindow": ReleaseCapture(); SendMessage(Handle, 0xA1 /*WM_NCLBUTTONDOWN*/, (IntPtr)2 /*HTCAPTION*/, IntPtr.Zero); webView.Focus(); break;
+                case "hapticsReady": Shell.MouseHaptics.Prepare(Handle); break;
+                case "knock": Shell.MouseHaptics.Knock(); break;
                 case "close": HideByUser(); break;
                 case "resizeWindow": if (resizeHitCodes.TryGetValue(message.GetProperty("edge").GetString() ?? "", out var hitCode)) { ReleaseCapture(); SendMessage(Handle, 0xA1, (IntPtr)hitCode, IntPtr.Zero); } break;
             }
