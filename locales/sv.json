@@ -1374,5 +1374,18 @@
   "Library sync": "Bibliotekssynk",
   "Open log": "Öppna logg",
   "Copy details": "Kopiera detaljer",
-  "Last log lines": "Sista loggraderna"
+  "Last log lines": "Sista loggraderna",
+  "Newest": "Nyast",
+  "Longest": "Längst",
+  "Most tracks": "Flest låtar",
+  "{hours} h {minutes} min": "{hours} tim {minutes} min",
+  "{hours} h": "{hours} tim",
+  "Created {count} year ago": "Skapad för {count} år sedan",
+  "Created {count} years ago": "Skapad för {count} år sedan",
+  "Created {count} month ago": "Skapad för {count} månad sedan",
+  "Created {count} months ago": "Skapad för {count} månader sedan",
+  "Created today": "Skapad i dag",
+  "Created yesterday": "Skapad i går",
+  "Created {count} day ago": "Skapad för {count} dag sedan",
+  "Created {count} days ago": "Skapad för {count} dagar sedan"
 }

@@ -1374,5 +1374,18 @@
   "Library sync": "Kirjaston synkronointi",
   "Open log": "Avaa loki",
   "Copy details": "Kopioi tiedot",
-  "Last log lines": "Lokin viimeiset rivit"
+  "Last log lines": "Lokin viimeiset rivit",
+  "Newest": "Uusimmat",
+  "Longest": "Pisimmät",
+  "Most tracks": "Eniten kappaleita",
+  "{hours} h {minutes} min": "{hours} t {minutes} min",
+  "{hours} h": "{hours} t",
+  "Created {count} year ago": "Luotu {count} vuosi sitten",
+  "Created {count} years ago": "Luotu {count} vuotta sitten",
+  "Created {count} month ago": "Luotu {count} kuukausi sitten",
+  "Created {count} months ago": "Luotu {count} kuukautta sitten",
+  "Created today": "Luotu tänään",
+  "Created yesterday": "Luotu eilen",
+  "Created {count} day ago": "Luotu {count} päivä sitten",
+  "Created {count} days ago": "Luotu {count} päivää sitten"
 }

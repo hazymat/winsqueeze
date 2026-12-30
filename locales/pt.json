@@ -1374,5 +1374,18 @@
   "Library sync": "Sincronização da biblioteca",
   "Open log": "Abrir registo",
   "Copy details": "Copiar detalhes",
-  "Last log lines": "Últimas linhas do registo"
+  "Last log lines": "Últimas linhas do registo",
+  "Newest": "Mais recentes",
+  "Longest": "Mais longas",
+  "Most tracks": "Mais faixas",
+  "{hours} h {minutes} min": "{hours} h {minutes} min",
+  "{hours} h": "{hours} h",
+  "Created {count} year ago": "Criada há {count} ano",
+  "Created {count} years ago": "Criada há {count} anos",
+  "Created {count} month ago": "Criada há {count} mês",
+  "Created {count} months ago": "Criada há {count} meses",
+  "Created today": "Criada hoje",
+  "Created yesterday": "Criada ontem",
+  "Created {count} day ago": "Criada há {count} dia",
+  "Created {count} days ago": "Criada há {count} dias"
 }

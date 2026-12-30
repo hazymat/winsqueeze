@@ -1374,5 +1374,18 @@
   "Library sync": "Synchronizacja biblioteki",
   "Open log": "Otwórz dziennik",
   "Copy details": "Kopiuj szczegóły",
-  "Last log lines": "Ostatnie wiersze dziennika"
+  "Last log lines": "Ostatnie wiersze dziennika",
+  "Newest": "Najnowsze",
+  "Longest": "Najdłuższe",
+  "Most tracks": "Najwięcej utworów",
+  "{hours} h {minutes} min": "{hours} godz. {minutes} min",
+  "{hours} h": "{hours} godz.",
+  "Created {count} year ago": "Utworzono {count} rok temu",
+  "Created {count} years ago": "Utworzono {count} rok temu|Utworzono {count} lata temu|Utworzono {count} lat temu",
+  "Created {count} month ago": "Utworzono {count} miesiąc temu",
+  "Created {count} months ago": "Utworzono {count} miesiąc temu|Utworzono {count} miesiące temu|Utworzono {count} miesięcy temu",
+  "Created today": "Utworzono dzisiaj",
+  "Created yesterday": "Utworzono wczoraj",
+  "Created {count} day ago": "Utworzono {count} dzień temu",
+  "Created {count} days ago": "Utworzono {count} dzień temu|Utworzono {count} dni temu|Utworzono {count} dni temu"
 }

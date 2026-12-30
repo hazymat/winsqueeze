@@ -1374,5 +1374,18 @@
   "Library sync": "音乐库同步",
   "Open log": "打开日志",
   "Copy details": "复制详细信息",
-  "Last log lines": "日志最后几行"
+  "Last log lines": "日志最后几行",
+  "Newest": "最新",
+  "Longest": "最长",
+  "Most tracks": "曲目最多",
+  "{hours} h {minutes} min": "{hours} 小时 {minutes} 分钟",
+  "{hours} h": "{hours} 小时",
+  "Created {count} year ago": "{count} 年前创建",
+  "Created {count} years ago": "{count} 年前创建",
+  "Created {count} month ago": "{count} 个月前创建",
+  "Created {count} months ago": "{count} 个月前创建",
+  "Created today": "今天创建",
+  "Created yesterday": "昨天创建",
+  "Created {count} day ago": "{count} 天前创建",
+  "Created {count} days ago": "{count} 天前创建"
 }
