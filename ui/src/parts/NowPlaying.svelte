@@ -4,6 +4,7 @@
   import { isDamaged } from '../lib/damaged.svelte'
   import { fit } from '../lib/fit'
   import { infoQuery, infoKinds, hasPlayed, isStream } from '../lib/nowPlayingInfo'
+  import { albumFinder, sameTitle } from '../lib/albumMatch'
   import { app, currentTrack, openView, openSection, personView, ui, toast, writeSetting, formatTime } from '../state.svelte'
   import Icon from './Icon.svelte'
   import Meters from './Meters.svelte'
@@ -37,16 +38,18 @@
   // A lookup that failed (network, MusicBrainz busy) is asked again twice before the tab gives up on this track; an online answer arriving after the full one is dropped
   function fetchInfo(kind: string, playing: any, key: string, mode: string, attempt: number) { infoQuery(kind, playing, mode === 'full').then(result => { if (infoFor !== key || infoAsked[kind] !== mode) return; if (result?.error && attempt < 3) { setTimeout(() => { if (infoFor === key && infoAsked[kind] === mode) fetchInfo(kind, playing, key, mode, attempt + 1) }, attempt * 5000); return } info = Object.assign({}, info, { [kind]: result?.error ? { found: false, busy: true } : result ?? { found: false } }); if (result?.busy) setTimeout(() => { if (infoFor === key && infoAsked[kind] === mode) fetchInfo(kind, playing, key, mode, attempt) }, busyRetryMs) }) }
   const busyRetryMs = 15000 // a source couldn't answer: asked again while the track plays
-  // Timeline albums you have: matched on the album title among this artist's own albums in the library, so they open from the timeline
-  let ownedAlbums = $state<Record<string, { key: string, title: string }>>({}), ownedFor = ''
-  const titleKey = (title: string) => String(title ?? '').toLowerCase().replace(/\s*[([][^)\]]*(remaster|edition|deluxe|expanded|anniversary|bonus)[^)\]]*[)\]]/g, '').replace(/&/g, 'and').replace(/[^\p{L}\p{N}]+/gu, '')
+  // Timeline albums you have, by any name the library knows them by (albumMatch.ts), so they open from the timeline
+  type OwnedAlbum = { key: string, title: string, name: string }
+  let findOwned = $state.raw<(title: string) => OwnedAlbum | undefined>(() => undefined), ownedFor = ''
   // On a stream the artist and album are the song's own, found by the lookup: the stream's album is often the programme
   const songAlbum = $derived(track && isStream(track) ? (info.album?.heading || '') : track?.album ?? '')
   $effect(() => {
     const timeline = info.timeline, artist = (track && isStream(track) ? timeline?.heading : track?.artist) ?? ''
     if (!artist || !timeline?.found || ownedFor === artist) return
     ownedFor = artist
-    personView('artist', artist).then(view => query('artistAlbums', { key: view.key, sort: 'year' })).then(albums => { const byTitle: Record<string, { key: string, title: string }> = {}; for (const album of albums?.own ?? []) byTitle[titleKey(album.title)] = { key: String(album.key), title: album.title }; if (ownedFor === artist) ownedAlbums = byTitle })
+    findOwned = () => undefined
+    // No library yet (the first sync) is asked again with the next track
+    personView('artist', artist).then(view => query('ownedAlbums', { key: view.key })).then(albums => { if (ownedFor !== artist) return; if (Array.isArray(albums)) findOwned = albumFinder<OwnedAlbum>(albums, album => album.name, artist); else ownedFor = '' })
   })
   const timelineYears = (events: any[]) => { const years: { year: number, events: any[] }[] = []; for (const event of events ?? []) { const last = years[years.length - 1]; if (last && last.year === event.year) last.events.push(event); else years.push({ year: event.year, events: [event] }) } return years }
   const bornYear = $derived(info.timeline?.found && info.timeline.subheading === 'person' ? (info.timeline.events.find((event: any) => event.kind === 'start')?.year ?? 0) : 0)
@@ -109,7 +112,7 @@
   $effect(() => { artistName; showTimeline = false }) // a new artist opens on their bio
   // Credits: who played, wrote and produced it. People are grouped by what they did, each with their roles and the tracks they're on; the playing track's people come first
   const creditGroups = [['performer', t('Performers')], ['writer', t('Writers')], ['production', t('Production')], ['artwork', t('Artwork and notes')]]
-  const playingNumber = (credits: any) => credits?.tracks?.find((item: any) => titleKey(item.title) === titleKey(track?.title ?? ''))?.n ?? 0
+  const playingNumber = (credits: any) => credits?.tracks?.find((item: any) => sameTitle(item.title, track?.title ?? ''))?.n ?? 0
   const trackRange = (numbers: number[], tracks: any[]) => {
     const label = (number: number) => tracks.find(item => item.n === number)?.label ?? String(number), runs: string[] = []
     let first = numbers[0], last = numbers[0]
@@ -172,12 +175,13 @@
                   {#each timelineYears(info.timeline.events) as group (group.year)}
                     <li class="year-group"><div class="year">{group.year}{#if bornYear && group.year > bornYear && (!diedYear || group.year <= diedYear) && !group.events.some(event => event.kind === 'start')}<span class="age">{t('age {age}', { age: group.year - bornYear })}</span>{/if}</div>
                       {#each group.events as event}
-                        {@const owned = event.kind === 'album' ? ownedAlbums[titleKey(event.title)] : null}
-                        <div class="event {event.kind}" class:playing={event.kind === 'album' && titleKey(event.title) === titleKey(songAlbum)}>
+                        {@const owned = event.kind === 'album' ? findOwned(event.title) : null}
+                        {@const isPlaying = event.kind === 'album' && sameTitle(event.title, songAlbum, info.timeline.heading)}
+                        <div class="event {event.kind}" class:playing={isPlaying}>
                           <span class="marker" aria-hidden="true">{event.kind === 'award' ? '★' : event.kind === 'nominated' ? '☆' : ''}</span>
                           {#if event.kind === 'album'}<span class="sleeve"><img src={`https://coverartarchive.org/release-group/${event.id}/front-250`} alt="" loading="lazy" onerror={(failed) => (failed.currentTarget as HTMLImageElement).remove()} /></span>{/if}
                           <div class="event-text"><div class="event-title">{timelineTitle(event)}</div>{#if timelineDetail(event)}<div class="event-detail">{timelineDetail(event)}</div>{/if}</div>
-                          {#if event.kind === 'album' && titleKey(event.title) === titleKey(songAlbum)}<span class="now">{t('Playing')}</span>{:else if owned}<button class="owned" title={t('Open the album')} onclick={() => openView({ kind: 'album', key: owned.key, title: owned.title })}>{t('In your library')}</button>{/if}
+                          {#if isPlaying}<span class="now">{t('Playing')}</span>{:else if owned}<button class="owned" title={t('Open the album')} onclick={() => openView({ kind: 'album', key: owned.key, title: owned.title })}>{t('In your library')}</button>{/if}
                         </div>
                       {/each}
                     </li>
