@@ -64,11 +64,18 @@
   let fineSeconds = $state<number | null>(null), fineSeekEnded = false
   function holdSeek(event: PointerEvent) {
     if (event.button !== 0 || !duration) return
-    const bar = event.currentTarget as HTMLElement, box = bar.getBoundingClientRect(), heldTrack = track?.id, top = duration
-    let anchorX = 0, anchorLevel = 0
-    pressAndHold(event, clientX => { loadWaveform(); anchorX = clientX; anchorLevel = fineSeconds = Math.max(0, Math.min(1, (clientX - box.left) / box.width)) * top }, clientX => {
-      const next = fineDrag(anchorLevel, anchorX, clientX, top, window.innerWidth, 1 / secondPixels); anchorX = next.anchorX; const second = Math.floor(fineSeconds!); fineSeconds = Math.max(0, Math.min(top, next.level)); if (Math.floor(fineSeconds) !== second) knock()
-    }, dropped => { if (!dropped && track?.id === heldTrack) command('time', Math.floor(fineSeconds!)); fineSeconds = null; fineSeekEnded = true; setTimeout(() => fineSeekEnded = false) }) // the click that follows letting go mustn't seek again
+    const bar = event.currentTarget as HTMLElement, box = bar.getBoundingClientRect(), heldTrack = track?.id, top = duration, before = position, hopEvery = ownSelected ? 450 : 700, endSpared = 5
+    let anchorX = 0, anchorLevel = 0, scrubTimer = 0, hopSent = 0, heard = -1
+    // Scrubbing: while the track plays, the music hops to the spot under the mark, with room for a little music between hops. A paused track stays silent, and the last seconds are left out so the next track doesn't start
+    const scrub = () => {
+      if (!playing || scrubTimer) return
+      const wait = hopSent + hopEvery - Date.now(); if (wait > 0) { scrubTimer = window.setTimeout(() => { scrubTimer = 0; scrub() }, wait); return }
+      const spot = Math.floor(Math.min(fineSeconds!, Math.max(0, top - endSpared))); if (spot === heard || track?.id !== heldTrack) return
+      heard = spot; hopSent = Date.now(); command('time', spot)
+    }
+    pressAndHold(event, clientX => { loadWaveform(); anchorX = clientX; anchorLevel = fineSeconds = Math.max(0, Math.min(1, (clientX - box.left) / box.width)) * top; scrub() }, clientX => {
+      const next = fineDrag(anchorLevel, anchorX, clientX, top, window.innerWidth, 1 / secondPixels); anchorX = next.anchorX; const second = Math.floor(fineSeconds!); fineSeconds = Math.max(0, Math.min(top, next.level)); if (Math.floor(fineSeconds) !== second) knock(); scrub()
+    }, dropped => { clearTimeout(scrubTimer); const spot = Math.floor(dropped ? before : fineSeconds!), alreadyThere = spot === heard && Date.now() - hopSent < 1000; if (track?.id === heldTrack && !alreadyThere && (!dropped || heard >= 0)) command('time', spot); fineSeconds = null; fineSeekEnded = true; setTimeout(() => fineSeekEnded = false) }) // the click that follows letting go mustn't seek again
   }
   // The track's waveform, asked for when the mouse rests on the seek bar of a playing track or holds it, so nothing is read otherwise (#383). Streams have none
   let waveform = $state<number[]>([]), waveformFor = '', waveformTimer = 0
