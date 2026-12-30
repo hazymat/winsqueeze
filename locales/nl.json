@@ -1374,5 +1374,9 @@
   "Library sync": "Bibliotheeksynchronisatie",
   "Open log": "Log openen",
   "Copy details": "Details kopiëren",
-  "Last log lines": "Laatste logregels"
+  "Last log lines": "Laatste logregels",
+  "Seek (hold for the big waveform)": "Zoeken in nummer (vasthouden voor de grote golfvorm)",
+  "Volume (hold for fine control)": "Volume (vasthouden om fijn af te stellen)",
+  "Drag towards the edge for the start or end": "Sleep naar de rand voor het begin of einde",
+  "Drag towards the edge for 0 or 100": "Sleep naar de rand voor 0 of 100"
 }

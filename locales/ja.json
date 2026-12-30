@@ -1374,5 +1374,9 @@
   "Library sync": "ライブラリの同期",
   "Open log": "ログを開く",
   "Copy details": "詳細をコピー",
-  "Last log lines": "ログの最後の行"
+  "Last log lines": "ログの最後の行",
+  "Seek (hold for the big waveform)": "シーク（長押しで大きな波形）",
+  "Volume (hold for fine control)": "音量（長押しで微調整）",
+  "Drag towards the edge for the start or end": "端までドラッグすると曲の最初または最後へ",
+  "Drag towards the edge for 0 or 100": "端までドラッグすると0または100へ"
 }

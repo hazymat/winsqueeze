@@ -1374,5 +1374,9 @@
   "Library sync": "Synchronisation de la bibliothèque",
   "Open log": "Ouvrir le journal",
   "Copy details": "Copier les détails",
-  "Last log lines": "Dernières lignes du journal"
+  "Last log lines": "Dernières lignes du journal",
+  "Seek (hold for the big waveform)": "Position (maintenir pour la grande forme d'onde)",
+  "Volume (hold for fine control)": "Volume (maintenir pour un réglage fin)",
+  "Drag towards the edge for the start or end": "Glisse vers le bord pour aller au début ou à la fin",
+  "Drag towards the edge for 0 or 100": "Glisse vers le bord pour atteindre 0 ou 100"
 }

@@ -1374,5 +1374,9 @@
   "Library sync": "音乐库同步",
   "Open log": "打开日志",
   "Copy details": "复制详细信息",
-  "Last log lines": "日志最后几行"
+  "Last log lines": "日志最后几行",
+  "Seek (hold for the big waveform)": "进度（按住显示大波形）",
+  "Volume (hold for fine control)": "音量（按住微调）",
+  "Drag towards the edge for the start or end": "拖向边缘可到开头或结尾",
+  "Drag towards the edge for 0 or 100": "拖向边缘可到 0 或 100"
 }

@@ -1374,5 +1374,9 @@
   "Library sync": "Synchronizace knihovny",
   "Open log": "Otevřít protokol",
   "Copy details": "Kopírovat podrobnosti",
-  "Last log lines": "Poslední řádky protokolu"
+  "Last log lines": "Poslední řádky protokolu",
+  "Seek (hold for the big waveform)": "Posun (podrž pro velký průběh zvuku)",
+  "Volume (hold for fine control)": "Hlasitost (podrž pro jemné nastavení)",
+  "Drag towards the edge for the start or end": "Táhni k okraji pro začátek nebo konec",
+  "Drag towards the edge for 0 or 100": "Táhni k okraji pro 0 nebo 100"
 }

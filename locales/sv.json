@@ -1374,5 +1374,9 @@
   "Library sync": "Bibliotekssynk",
   "Open log": "Öppna logg",
   "Copy details": "Kopiera detaljer",
-  "Last log lines": "Sista loggraderna"
+  "Last log lines": "Sista loggraderna",
+  "Seek (hold for the big waveform)": "Sök i spåret (håll för den stora vågformen)",
+  "Volume (hold for fine control)": "Volym (håll för att finjustera)",
+  "Drag towards the edge for the start or end": "Dra mot kanten för början eller slutet",
+  "Drag towards the edge for 0 or 100": "Dra mot kanten för 0 eller 100"
 }
