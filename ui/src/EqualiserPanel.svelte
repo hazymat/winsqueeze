@@ -1,6 +1,7 @@
 <script lang="ts">
   import { sendToShell, onShellMessage } from './bridge'
   import { t } from './lib/i18n'
+  import { knock, readyKnocks } from './lib/knock'
   import Analyser from './parts/Analyser.svelte'
   import ResizeEdges from './parts/ResizeEdges.svelte'
   // The graphic equaliser window (SPEC.md › Equaliser): a black brushed hi-fi panel with gold legends, a fader bank per channel,
@@ -22,7 +23,7 @@
   const preampNow = $derived(eq ? (eq.AutoPreamp ? autoPreampDb : eq.PreampDb ?? -6) : 0)
   // Preamp fader: 0 to -12 dB in 0.5 dB steps (manual only)
   let preampDragging = false
-  function preampAt(event: PointerEvent) { const box = (event.currentTarget as HTMLElement).getBoundingClientRect(); eq.PreampDb = Math.round(Math.max(-12, Math.min(0, -12 * (event.clientY - box.top) / box.height)) * 2) / 2; send() }
+  function preampAt(event: PointerEvent) { const box = (event.currentTarget as HTMLElement).getBoundingClientRect(); const before = eq.PreampDb; eq.PreampDb = Math.round(Math.max(-12, Math.min(0, -12 * (event.clientY - box.top) / box.height)) * 2) / 2; if (eq.PreampDb !== before) knock(); send() }
   function preampDown(event: PointerEvent) { if (eq.AutoPreamp || event.button !== 0) return; (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId); preampDragging = true; preampAt(event) }
   function preampMove(event: PointerEvent) { if (preampDragging && !(event.buttons & 1)) { preampUp(); return } if (preampDragging) preampAt(event) } // a lost pointer-up never leaves it following the mouse
   function preampUp() { if (preampDragging) { preampDragging = false; send(true) } }
@@ -85,6 +86,7 @@
     shiftHeld = event.shiftKey
     if (pressed && !(event.buttons & 1)) { pointerUp(); return } // button released somewhere we didn't hear about
     if (!pressed) { hover = { side, band }; return }
+    if (pressed.draw ? band !== pressed.lastBand || gain !== pressed.lastGain : gain !== gainsFor(side)[pressed.band]) knock() // each half dB, and each fader crossed
     if (pressed.draw) {
       // Fill any faders skipped by a fast sweep, along the line between the last point and this one
       const gains = gainsFor(side).slice(), direction = Math.sign(band - pressed.lastBand)
@@ -113,7 +115,7 @@
   <div class="bank-wrap" class:left={side === 'L'}>
     {#if side === 'R'}<div class="scale">{#each scaleMarks as mark, index}<span>{index === 0 ? '+' : index === lastMark ? '−' : ''}{mark}</span>{/each}</div>{/if}
     <div class="bank" role="group" aria-label={side === 'L' ? t('Left channel') : t('Right channel')} class:dimmed={eq.Linked && side === 'R'}
-      onpointerdown={(event) => pointerDown(event, side)} onpointermove={(event) => pointerMove(event, side)} onpointerup={pointerUp} onpointercancel={pointerUp}
+      onpointerenter={readyKnocks} onpointerdown={(event) => pointerDown(event, side)} onpointermove={(event) => pointerMove(event, side)} onpointerup={pointerUp} onpointercancel={pointerUp}
       onpointerleave={() => { if (!pressed) hover = null }} onwheel={(event) => wheel(event, side)} ondblclick={(event) => doubleClick(event, side)}>
       <div class="tracks">
         {#each scaleMarks as mark, index}<div class="tick" class:major={index === zeroMark || index === 0 || index === lastMark} style:top="{index * 100 / lastMark}%"></div>{/each}
@@ -156,7 +158,7 @@
         <span class="legend small">{eq.Enabled ? 'ON' : 'BYPASS'}</span>
         <span class="legend preamp-legend">{t('PREAMP')}</span>
         <div class="preamp" class:auto={eq.AutoPreamp} role="slider" tabindex="0" aria-label={t('Preamp')} aria-valuenow={preampNow} title={eq.AutoPreamp ? t('Auto: lowered as bands rise, so nothing clips') : t('Drag: headroom for boosts (double-click for -6 dB)')}
-          onpointerdown={preampDown} onpointermove={preampMove} onpointerup={preampUp} onpointercancel={preampUp} ondblclick={() => { if (!eq.AutoPreamp) { eq.PreampDb = -6; send(true) } }}>
+          onpointerenter={readyKnocks} onpointerdown={preampDown} onpointermove={preampMove} onpointerup={preampUp} onpointercancel={preampUp} ondblclick={() => { if (!eq.AutoPreamp) { eq.PreampDb = -6; send(true) } }}>
           <div class="slot"></div><div class="knob small" style:top="{-preampNow / 12 * 100}%"></div>
         </div>
         <span class="legend small">{preampNow.toFixed(1)} dB</span>
