@@ -1376,5 +1376,18 @@
   "Library sync": "Synchronizace knihovny",
   "Open log": "Otevřít protokol",
   "Copy details": "Kopírovat podrobnosti",
-  "Last log lines": "Poslední řádky protokolu"
+  "Last log lines": "Poslední řádky protokolu",
+  "Newest": "Nejnovější",
+  "Longest": "Nejdelší",
+  "Most tracks": "Nejvíce skladeb",
+  "{hours} h {minutes} min": "{hours} h {minutes} min",
+  "{hours} h": "{hours} h",
+  "Created {count} year ago": "Vytvořeno před {count} rokem",
+  "Created {count} years ago": "Vytvořeno před {count} rokem|Vytvořeno před {count} lety|Vytvořeno před {count} lety",
+  "Created {count} month ago": "Vytvořeno před {count} měsícem",
+  "Created {count} months ago": "Vytvořeno před {count} měsícem|Vytvořeno před {count} měsíci|Vytvořeno před {count} měsíci",
+  "Created today": "Vytvořeno dnes",
+  "Created yesterday": "Vytvořeno včera",
+  "Created {count} day ago": "Vytvořeno před {count} dnem",
+  "Created {count} days ago": "Vytvořeno před {count} dnem|Vytvořeno před {count} dny|Vytvořeno před {count} dny"
 }

@@ -1376,5 +1376,18 @@
   "Library sync": "Bibliotekssynkronisering",
   "Open log": "Åbn log",
   "Copy details": "Kopiér detaljer",
-  "Last log lines": "Sidste loglinjer"
+  "Last log lines": "Sidste loglinjer",
+  "Newest": "Nyeste",
+  "Longest": "Længste",
+  "Most tracks": "Flest numre",
+  "{hours} h {minutes} min": "{hours} t. {minutes} min.",
+  "{hours} h": "{hours} t.",
+  "Created {count} year ago": "Oprettet for {count} år siden",
+  "Created {count} years ago": "Oprettet for {count} år siden",
+  "Created {count} month ago": "Oprettet for {count} måned siden",
+  "Created {count} months ago": "Oprettet for {count} måneder siden",
+  "Created today": "Oprettet i dag",
+  "Created yesterday": "Oprettet i går",
+  "Created {count} day ago": "Oprettet for {count} dag siden",
+  "Created {count} days ago": "Oprettet for {count} dage siden"
 }

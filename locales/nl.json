@@ -1376,5 +1376,18 @@
   "Library sync": "Bibliotheeksynchronisatie",
   "Open log": "Log openen",
   "Copy details": "Details kopiëren",
-  "Last log lines": "Laatste logregels"
+  "Last log lines": "Laatste logregels",
+  "Newest": "Nieuwste",
+  "Longest": "Langste",
+  "Most tracks": "Meeste nummers",
+  "{hours} h {minutes} min": "{hours} u {minutes} min",
+  "{hours} h": "{hours} u",
+  "Created {count} year ago": "{count} jaar geleden gemaakt",
+  "Created {count} years ago": "{count} jaar geleden gemaakt",
+  "Created {count} month ago": "{count} maand geleden gemaakt",
+  "Created {count} months ago": "{count} maanden geleden gemaakt",
+  "Created today": "Vandaag gemaakt",
+  "Created yesterday": "Gisteren gemaakt",
+  "Created {count} day ago": "{count} dag geleden gemaakt",
+  "Created {count} days ago": "{count} dagen geleden gemaakt"
 }

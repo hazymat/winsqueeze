@@ -2,9 +2,13 @@
   import { t, tn } from '../lib/i18n'
   import PinButton from '../parts/PinButton.svelte'
   import PageHead from '../parts/PageHead.svelte'
+  import ViewModes from '../parts/ViewModes.svelte'
+  import Dropdown from '../parts/Dropdown.svelte'
+  import CoverMosaic from '../parts/CoverMosaic.svelte'
+  import { facts, loadFacts, readFacts, sizeText, madeText } from '../lib/playlistFacts.svelte'
   import { untrack } from 'svelte'
   import { live, artUrl } from '../bridge'
-  import { app, ui, openView, toast, formatTime, newPlaylist, playlist } from '../state.svelte'
+  import { app, ui, openView, toast, formatTime, newPlaylist, playlist, readSetting, writeSetting } from '../state.svelte'
   import { sortable, planMoves, blockOrder } from '../lib/sortable'
   import { selectable } from '../lib/selectable.svelte'
   import { browseActions, deletePlaylists } from '../lib/browseActions'
@@ -28,8 +32,15 @@
     if (fresh && !playlistId && !loading && JSON.stringify(fresh) !== JSON.stringify(items)) items = fresh
   }
   $effect(() => { if (playlistId) return; playlist.open; untrack(refresh); const timer = setInterval(refresh, 5000); document.addEventListener('visibilitychange', refresh); return () => { clearInterval(timer); document.removeEventListener('visibilitychange', refresh) } })
+  // Tiles, cards or a list, and their order, remembered on this PC. The details (covers, length, age) fill in by themselves
+  let layout = $state(readSetting('playlistLayout', 'tiles')), sort = $state(readSetting('playlistSort', 'name'))
+  const setLayout = (value: string) => { layout = value; writeSetting('playlistLayout', value) }, setSort = (value: string) => { sort = value; writeSetting('playlistSort', value) }
+  const sorts: [string, string][] = [['name', t('Name')], ['made', t('Newest')], ['seconds', t('Longest')], ['count', t('Most tracks')]]
+  $effect(() => { if (playlistId || !serverName) return; items; playlist.open; untrack(() => { loadFacts(serverName); if (!loading) readFacts(items) }) })
+  const factsOf = (item: any) => { const known = facts.lists[String(item.id)]; return known?.name === item.playlist ? known : undefined }
   const plain = (text: string) => (text ?? '').toLowerCase()
   const shown = $derived(ui.search.length >= 2 ? items.filter(item => plain(item.playlist ?? item.title).includes(plain(ui.search))) : items)
+  const listed = $derived.by(() => { if (playlistId) return []; const sizeOf = (item: any) => sort === 'name' ? 0 : factsOf(item)?.[sort as 'made' | 'seconds' | 'count'] ?? 0; return shown.slice().sort((first, second) => sizeOf(second) - sizeOf(first) || String(first.playlist).localeCompare(String(second.playlist), undefined, { sensitivity: 'base', numeric: true })) })
   const totalSeconds = $derived(items.reduce((total, item) => total + Number(item.duration || 0), 0))
   async function play(id: string, name: string, start = 0) { await live(['playlistcontrol', 'cmd:load', `playlist_id:${id}`], true); if (start) await live(['playlist', 'index', start], true); toast(t('Playing {items}', { items: name })) }
   // Editing a saved playlist on the server: reorder and remove, each with Undo
@@ -75,13 +86,17 @@
   {/each}
   </div>
 {:else}
-  <PageHead title={t('Playlists')} detail={items.length ? t('{count} saved', { count: items.length }) : ''} />
+  <PageHead title={t('Playlists')} detail={items.length ? t('{count} saved', { count: items.length }) : ''}><Dropdown label={t('Sort')} value={sort} options={sorts} onchange={setSort} /><ViewModes mode={layout} onchange={setLayout} /></PageHead>
   {#if !loading && !items.length}<p class="quiet">{t('No saved playlists on the server yet. Use New playlist to make one.')}</p>{/if}
-  <div use:selectable={{ scope: 'playlists', noun: 'playlist', actions: listActions }}>
-  {#each shown as item (item.id)}
-    <div class="row" data-select-key={String(item.id)}>
-      <button class="main" onclick={() => openView({ kind: 'playlist', key: String(item.id), title: item.playlist })}><span class="glyph">☰</span><span class="text"><span>{item.playlist}</span></span></button>
-      <button class="ghost" onclick={() => play(String(item.id), item.playlist)}>{t('Play')}</button>
+  <div class="playlists {layout}" use:selectable={{ scope: 'playlists', noun: 'playlist', actions: listActions }}>
+  {#each listed as item (item.id)}
+    {@const known = factsOf(item)}
+    <div class="playlist" data-select-key={String(item.id)} title={known?.artists.join(', ') || item.playlist}>
+      <button class="open" onclick={() => openView({ kind: 'playlist', key: String(item.id), title: item.playlist })}>
+        <span class="collage"><CoverMosaic covers={known?.covers ?? []} name={item.playlist} rich={layout !== 'list'} size={layout === 'tiles' ? 300 : 160} /></span>
+        <span class="about"><span class="name">{item.playlist}</span>{#if layout !== 'list'}<span class="fact">{known?.artists.join(', ') || '\u00a0'}</span>{/if}<span class="fact size">{known ? sizeText(known) : '\u00a0'}</span><span class="fact">{known ? madeText(known) || '\u00a0' : '\u00a0'}</span></span>
+      </button>
+      <button class="play" title={t('Play')} aria-label={t('Play') + ' ' + item.playlist} onclick={() => play(String(item.id), item.playlist)}><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor" /></svg></button>
     </div>
   {/each}
   </div>
@@ -91,7 +106,18 @@
   .list { display: flex; flex-direction: column; gap: 2px; }
   .row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; background: none; border: 0; color: var(--fg); padding: 5px 8px; border-radius: 8px; font: inherit; text-align: left; cursor: pointer; }
   .row:hover { background: var(--hover); }
-  .main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; background: none; border: 0; color: var(--fg); font: inherit; text-align: left; cursor: pointer; padding: 0; }
+  /* Tiles: the collage with its details under it. Cards: the same side by side. List: one line each. Play shows on the collage while pointed at, and always in the list */
+  .playlists { display: grid; } .playlists.tiles { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 18px 16px; } .playlists.cards { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px 14px; } .playlists.list { gap: 2px; }
+  .playlist { position: relative; min-width: 0; border-radius: 12px; } .playlist:hover { background: var(--hover); } .cards .playlist { background: var(--panel); border: 1px solid var(--line); } .cards .playlist:hover { background: var(--panel-strong); }
+  .open { display: flex; width: 100%; box-sizing: border-box; min-width: 0; background: none; border: 0; border-radius: inherit; color: var(--fg); font: inherit; text-align: left; cursor: pointer; padding: 8px; }
+  .tiles .open { flex-direction: column; gap: 9px; } .cards .open { align-items: center; gap: 14px; } .list .open { align-items: center; gap: 12px; padding: 5px 56px 5px 8px; }
+  .collage { display: block; width: 100%; flex: none; } .cards .collage { width: 104px; } .list .collage { width: 40px; } .list .collage :global(.mosaic) { border-radius: 5px; box-shadow: none; } .list .collage :global(.letter), .cards .collage :global(.letter) { font-size: 20px; }
+  .about { display: flex; flex-direction: column; gap: 2px; min-width: 0; } .list .about { flex: 1; flex-direction: row; align-items: baseline; gap: 14px; }
+  .name { font-weight: 600; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; } .list .name { flex: 1; min-width: 0; -webkit-line-clamp: 1; line-clamp: 1; font-weight: 400; }
+  .fact { color: var(--fg-quiet); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .fact.size { color: var(--fg); opacity: 0.85; } .list .fact { min-width: 150px; text-align: right; font-variant-numeric: tabular-nums; }
+  .play { position: absolute; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: var(--accent); color: var(--on-accent); cursor: pointer; opacity: 0; transition: opacity 120ms; box-shadow: 0 4px 14px var(--shadow); }
+  .playlist:hover .play, .play:focus-visible { opacity: 1; } .play:hover { filter: brightness(1.1); }
+  .tiles .play { right: 16px; top: 16px; } .cards .play { left: 40px; top: 50%; transform: translateY(-50%); } .list .play { right: 10px; top: 50%; transform: translateY(-50%); width: 32px; height: 32px; opacity: 1; background: none; color: var(--accent); box-shadow: none; } .list .play:hover { background: var(--accent-soft); }
   img, .glyph { width: 36px; height: 36px; border-radius: 5px; object-fit: cover; display: grid; place-items: center; background: var(--panel-strong); flex-shrink: 0; }
   .text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
   .text span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

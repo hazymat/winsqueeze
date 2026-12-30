@@ -1376,5 +1376,18 @@
   "Library sync": "ライブラリの同期",
   "Open log": "ログを開く",
   "Copy details": "詳細をコピー",
-  "Last log lines": "ログの最後の行"
+  "Last log lines": "ログの最後の行",
+  "Newest": "新しい順",
+  "Longest": "長い順",
+  "Most tracks": "曲数の多い順",
+  "{hours} h {minutes} min": "{hours}時間{minutes}分",
+  "{hours} h": "{hours}時間",
+  "Created {count} year ago": "{count}年前に作成",
+  "Created {count} years ago": "{count}年前に作成",
+  "Created {count} month ago": "{count}か月前に作成",
+  "Created {count} months ago": "{count}か月前に作成",
+  "Created today": "今日作成",
+  "Created yesterday": "昨日作成",
+  "Created {count} day ago": "{count}日前に作成",
+  "Created {count} days ago": "{count}日前に作成"
 }

@@ -1376,5 +1376,18 @@
   "Library sync": "Mediathek-Sync",
   "Open log": "Log öffnen",
   "Copy details": "Details kopieren",
-  "Last log lines": "Letzte Log-Zeilen"
+  "Last log lines": "Letzte Log-Zeilen",
+  "Newest": "Neueste",
+  "Longest": "Längste",
+  "Most tracks": "Meiste Titel",
+  "{hours} h {minutes} min": "{hours} Std. {minutes} Min.",
+  "{hours} h": "{hours} Std.",
+  "Created {count} year ago": "Vor {count} Jahr erstellt",
+  "Created {count} years ago": "Vor {count} Jahren erstellt",
+  "Created {count} month ago": "Vor {count} Monat erstellt",
+  "Created {count} months ago": "Vor {count} Monaten erstellt",
+  "Created today": "Heute erstellt",
+  "Created yesterday": "Gestern erstellt",
+  "Created {count} day ago": "Vor {count} Tag erstellt",
+  "Created {count} days ago": "Vor {count} Tagen erstellt"
 }
