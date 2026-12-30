@@ -64,14 +64,14 @@ public static class FolderCopy
         finally { running = 0; report(new(done, failed, tracks.Count, "", true, problem)); }
     }
 
-    static async Task FetchAsync(ServerProfile profile, long trackId, string destination)
+    internal static async Task FetchAsync(ServerProfile profile, long trackId, string destination, CancellationToken stopToken = default)
     {
         using var httpClient = new HttpClient { Timeout = TimeSpan.FromMinutes(10) };
         if (profile.Username != "") httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Basic", Convert.ToBase64String(Encoding.UTF8.GetBytes($"{profile.Username}:{profile.Password}")));
-        using var response = await httpClient.GetAsync($"http://{profile.Host}:{profile.Port}/music/{trackId}/download", HttpCompletionOption.ResponseHeadersRead);
+        using var response = await httpClient.GetAsync($"http://{profile.Host}:{profile.Port}/music/{trackId}/download", HttpCompletionOption.ResponseHeadersRead, stopToken);
         if (!response.IsSuccessStatusCode) throw new IOException(L.T("The server answered {status}", ("status", $"{(int)response.StatusCode} {response.ReasonPhrase}")));
         await using var file = File.Create(destination);
-        await response.Content.CopyToAsync(file);
+        await response.Content.CopyToAsync(file, stopToken);
     }
 
     // 320 kbps stereo at 44.1 kHz (the encoder takes 16-bit at 32, 44.1 or 48 kHz, so hi-res and surround are converted first), then ID3 tags so the car shows the names
