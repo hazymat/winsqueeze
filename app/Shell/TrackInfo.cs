@@ -13,8 +13,8 @@ namespace WinSqueeze.Shell;
 public sealed class TrackInfo
 {
     public record Request(string Kind, long TrackId, string ArtistId, string AlbumId, string Artist, string Album, string Title, double Duration, bool Remote, bool OnlineOnly = false); // OnlineOnly: not on screen, or nothing has played since the app opened, so the server's sources are left out (#383)
-    public record Result(bool Found, string Heading = "", string Subheading = "", string Text = "", string Image = "", string Source = "", string Link = "", object? Events = null, bool Incomplete = false)
-    { public object ToJson() => new { found = Found, heading = Heading, subheading = Subheading, text = Text, image = Image, source = Source, link = Link, events = Events }; }
+    public record Result(bool Found, string Heading = "", string Subheading = "", string Text = "", string Image = "", string Source = "", string Link = "", object? Events = null, bool Incomplete = false, bool Busy = false, bool Unnamed = false) // Busy: a source couldn't answer, so nothing is known yet. Unnamed: a stream that names no song at the moment
+    { public object ToJson() => new { found = Found, heading = Heading, subheading = Subheading, text = Text, image = Image, source = Source, link = Link, events = Events, busy = Busy, unnamed = Unnamed }; }
 
     public static Request RequestFrom(JsonElement parameters)
     {
@@ -37,7 +37,42 @@ public sealed class TrackInfo
 
     public void Forget() { lock (lookups) lookups.Clear(); lock (musicBrainzEntities) musicBrainzEntities.Clear(); pluginInstalled = null; } // sources or key changed
 
-    public Task<Result> LookupAsync(Request request)
+    // Songs on streams (SPEC.md › Now playing views): the names are tidied and the album the song is really on is found first, then each is looked up like any other
+    public async Task<Result> LookupAsync(Request request)
+    {
+        if (!request.Remote) return await KnownLookupAsync(request);
+        var song = StreamSong.Of(request.Artist, request.Title);
+        if (song.Artist == "") return new(false, Unnamed: true);
+        var named = request with { Artist = song.Artist, Title = song.Title };
+        if (request.Kind == "lyrics") return await KnownLookupAsync(named);
+        if (request.Kind is "artist" or "timeline")
+        {
+            var last = new Result(false);
+            foreach (var name in song.Names) { var result = await KnownLookupAsync(named with { Artist = name }); if (result.Found) return result; if (!last.Busy) last = result; }
+            try { if (await IdentifySongAsync(song, request.Album) is { } maker && !song.Names.Contains(maker.Artist)) return await KnownLookupAsync(named with { Artist = maker.Artist }); } catch (Exception error) { CrashReporter.Note("Stream song: " + error.Message); return last with { Busy = true }; }
+            return last;
+        }
+        StreamSong.Known? known;
+        try { known = await IdentifySongAsync(song, request.Album); } catch (Exception error) { CrashReporter.Note("Stream song: " + error.Message); return new(false, Busy: true); }
+        var album = known is { Album: not "" } ? known.Album : request.Album; if (album == "") return new(false); // when nobody knows the song, what the stream calls its album may still be one
+        var about = await KnownLookupAsync(named with { Artist = known?.Artist ?? song.Artist, Album = album });
+        return about.Found ? about : about with { Heading = known?.Album ?? "" };
+    }
+    async Task<StreamSong.Known?> IdentifySongAsync(StreamSong song, string streamAlbum)
+    {
+        if (song.Title == "" || !App.Settings.TrackInfo.Sources.Any(kind => kind.Key != "lyrics" && kind.Value.Any(source => source.Key == "wikipedia" && source.On))) return null; // online lookups switched off
+        Exception? failure = null; StreamSong.Known? noAlbum = null;
+        foreach (var attempt in new[] { song, song.FromTitle }.OfType<StreamSong>())
+        {
+            if (attempt.Names.Count == 0) continue;
+            try { if (await MusicBrainzAsync(attempt.MusicBrainzAddress) is { } reply && attempt.ReadMusicBrainz(reply, streamAlbum) is { } known) { if (known.Album != "") return known; noAlbum ??= known; } } catch (Exception error) { failure = error; }
+            try { if ((CachedAnswer(attempt.AppleAddress, TimeSpan.FromDays(30)) is { } cached ? cached.Answer : await KeptAsync(attempt.AppleAddress)) is { } reply && attempt.ReadApple(reply, streamAlbum) is { } known) { if (known.Album != "") return known; noAlbum ??= known; } } catch (Exception error) { failure = error; }
+        }
+        if (failure != null) throw failure;
+        return noAlbum;
+    }
+
+    Task<Result> KnownLookupAsync(Request request)
     {
         var lookupKey = string.Join("|", request.Kind, request.Artist.ToLowerInvariant(), request.Kind == "artist" ? "" : request.Album.ToLowerInvariant(), request.Kind == "lyrics" ? request.Title.ToLowerInvariant() : "", request.OnlineOnly && request.Kind is "artist" or "album" or "lyrics" ? "online" : "");
         lock (lookups) { if (!lookups.TryGetValue(lookupKey, out var lookup) || lookup.IsFaulted || lookup.IsCompletedSuccessfully && lookup.Result.Incomplete) lookups[lookupKey] = lookup = RunAsync(request); return lookup; } // a lookup cut short by a busy source is asked again next time
@@ -58,6 +93,7 @@ public sealed class TrackInfo
         if (request.Kind == "timeline") return App.Settings.TrackInfo.Timeline ? await TimelineAsync(request) : new(false);
         if (request.Kind == "credits") return App.Settings.TrackInfo.Credits ? await CreditsAsync(request) : new(false);
         if (!App.Settings.TrackInfo.Sources.TryGetValue(request.Kind, out var sources) || (request.Artist == "" && request.Title == "")) return new(false);
+        var busy = false;
         foreach (var source in sources.Where(source => source.On))
         {
             try
@@ -74,9 +110,9 @@ public sealed class TrackInfo
                 if (result is { Found: true } && request.Kind != "lyrics") result = Tidy(request, result);
                 if (result is { Found: true }) return result;
             }
-            catch (Exception error) { CrashReporter.Note($"Track info {request.Kind} from {source.Key}: {error.Message}"); }
+            catch (Exception error) { busy = true; CrashReporter.Note($"Track info {request.Kind} from {source.Key}: {error.Message}"); }
         }
-        return new(false);
+        return new(false, Incomplete: busy, Busy: busy); // asked again next time
     }
 
     Result Found(Request request, string text, string source, string image = "", string link = "")
@@ -98,7 +134,7 @@ public sealed class TrackInfo
 
     async Task<Result?> FromPluginAsync(Request request)
     {
-        if (App.IsOffline || request.Remote || request.OnlineOnly || await PluginInstalledAsync() != true) return null; // not for radio and other streams, nor for lookups made in the background or before anything has played: the plugin looks in the music folder for pictures and lyric files, waking a sleeping drive (#383)
+        if (App.IsOffline || request.Remote && request.Kind == "lyrics" || request.OnlineOnly || await PluginInstalledAsync() != true) return null; // not for lookups made in the background or before anything has played: the plugin looks in the music folder for pictures and lyric files, waking a sleeping drive (#383)
         var source = L.T("The server's Music & Artist Information plugin");
         var parameters = new List<object> { "musicartistinfo" };
         switch (request.Kind)
@@ -127,7 +163,7 @@ public sealed class TrackInfo
     {
         var biographyParameters = new List<object> { "musicartistinfo", "biography", $"artist:{request.Artist}" }; if (request.ArtistId != "") biographyParameters.Add($"artist_id:{request.ArtistId}");
         try { if (SameOpening(reviewText, HtmlToText(LyrionClient.ReadString(await App.ServerRequestAsync("", biographyParameters.ToArray()), "biography")))) return true; } catch { }
-        try { return await LookupAsync(request with { Kind = "artist", OnlineOnly = true }) is { Found: true } onlineArtist && SameOpening(reviewText, onlineArtist.Text); } catch { return false; }
+        try { return await KnownLookupAsync(request with { Kind = "artist", OnlineOnly = true }) is { Found: true } onlineArtist && SameOpening(reviewText, onlineArtist.Text); } catch { return false; }
     }
     static bool SameOpening(string firstText, string secondText)
     {
@@ -140,12 +176,20 @@ public sealed class TrackInfo
     async Task<Result?> FromLrclibAsync(Request request)
     {
         if (request.Artist == "" || request.Title == "") return null;
-        var address = $"https://lrclib.net/api/get?artist_name={Uri.EscapeDataString(request.Artist)}&track_name={Uri.EscapeDataString(request.Title)}" + (request.Album != "" ? $"&album_name={Uri.EscapeDataString(request.Album)}" : "") + (request.Duration > 0 ? $"&duration={Math.Round(request.Duration)}" : "");
+        var address = $"https://lrclib.net/api/get?artist_name={Uri.EscapeDataString(request.Artist)}&track_name={Uri.EscapeDataString(request.Title)}" + (request.Album != "" && !request.Remote ? $"&album_name={Uri.EscapeDataString(request.Album)}" : "") + (request.Duration > 0 && !request.Remote ? $"&duration={Math.Round(request.Duration)}" : "");
         var record = await GetJsonAsync(address);
         var exact = record is { ValueKind: JsonValueKind.Object } ? record : null;
-        if (exact is { } exactRecord && (Instrumental(exactRecord) || LyrionClient.ReadString(exactRecord, "syncedLyrics") != "")) return LrclibResult(request, exactRecord);
+        if (!request.Remote && exact is { } exactRecord && (Instrumental(exactRecord) || LyrionClient.ReadString(exactRecord, "syncedLyrics") != "")) return LrclibResult(request, exactRecord);
         // No exact match (album or length differ) or it isn't timed: the best search hit of the right length, timed ones first
         var hits = await GetJsonAsync($"https://lrclib.net/api/search?artist_name={Uri.EscapeDataString(request.Artist)}&track_name={Uri.EscapeDataString(request.Title)}");
+        if (request.Remote)
+        {
+            // A programme's length and place aren't the song's: without the right length the words are shown untimed
+            var songs = (exact is { } first ? new[] { first } : Array.Empty<JsonElement>()).Concat(hits is { ValueKind: JsonValueKind.Array } all ? all.EnumerateArray() : Enumerable.Empty<JsonElement>()).Where(record => Normalise(LyrionClient.ReadString(record, "artistName")) == Normalise(request.Artist) && Normalise(LyrionClient.ReadString(record, "trackName")) == Normalise(request.Title)).ToList();
+            if (songs.FirstOrDefault(record => LyrionClient.ReadString(record, "syncedLyrics") != "" && request.Duration > 0 && Math.Abs(LyrionClient.ReadDouble(record, "duration") - request.Duration) < 5) is { ValueKind: JsonValueKind.Object } fits) return LrclibResult(request, fits);
+            if (songs.FirstOrDefault(record => LyrionClient.ReadString(record, "plainLyrics") != "") is { ValueKind: JsonValueKind.Object } words) return LyricsFound(request, LyrionClient.ReadString(words, "plainLyrics"), "LRCLIB", "https://lrclib.net") with { Events = null };
+            return songs.FirstOrDefault(Instrumental) is { ValueKind: JsonValueKind.Object } instrumental ? LrclibResult(request, instrumental) : null;
+        }
         var fitting = hits is { ValueKind: JsonValueKind.Array } ? hits.Value.EnumerateArray().Where(hit => LyrionClient.ReadString(hit, "plainLyrics") != "" && (request.Duration <= 0 || Math.Abs(LyrionClient.ReadDouble(hit, "duration") - request.Duration) < 5)).ToList() : new List<JsonElement>();
         var timed = fitting.Where(hit => LyrionClient.ReadString(hit, "syncedLyrics") != "").Select(hit => (JsonElement?)hit).FirstOrDefault();
         var found = timed ?? exact ?? fitting.Select(hit => (JsonElement?)hit).FirstOrDefault();
@@ -461,8 +505,8 @@ public sealed class TrackInfo
         return string.Join("\n\n", blocks).Trim();
     }
 
-    static string LuceneEscape(string text) => Regex.Replace(text, @"([+\-&|!(){}\[\]^""~*?:\\/])", @"\$1");
-    static string Normalise(string name) => Regex.Replace(name.ToLowerInvariant().Replace("&", "and"), @"[^\p{L}\p{N}]+", "");
+    internal static string LuceneEscape(string text) => Regex.Replace(text, @"([+\-&|!(){}\[\]^""~*?:\\/])", @"\$1");
+    internal static string Normalise(string name) => Regex.Replace(name.ToLowerInvariant().Replace("&", "and"), @"[^\p{L}\p{N}]+", "");
     static string HtmlToText(string html)
     {
         var text = Regex.Replace(html, @"<br\s*/?>", "\n", RegexOptions.IgnoreCase);
