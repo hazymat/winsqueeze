@@ -4,7 +4,7 @@
   import PageHead from '../parts/PageHead.svelte'
   import { untrack } from 'svelte'
   import { live, artUrl } from '../bridge'
-  import { app, ui, openView, toast, formatTime, newPlaylist } from '../state.svelte'
+  import { app, ui, openView, toast, formatTime, newPlaylist, playlist } from '../state.svelte'
   import { sortable, planMoves, blockOrder } from '../lib/sortable'
   import { selectable } from '../lib/selectable.svelte'
   import { browseActions, deletePlaylists } from '../lib/browseActions'
@@ -21,6 +21,13 @@
   }
   const serverName = $derived(String(app.status?.server ?? ''))
   $effect(() => { playlistId; serverName; untrack(load) })
+  // The list keeps itself up to date while it's open (playlists are made on other devices too), and at once when the builder closes. A failed or unchanged reading leaves it as it is
+  async function refresh() {
+    if (document.hidden) return
+    const fresh = (await live(['playlists', 0, 1000, 'tags:u']))?.playlists_loop
+    if (fresh && !playlistId && !loading && JSON.stringify(fresh) !== JSON.stringify(items)) items = fresh
+  }
+  $effect(() => { if (playlistId) return; playlist.open; untrack(refresh); const timer = setInterval(refresh, 5000); document.addEventListener('visibilitychange', refresh); return () => { clearInterval(timer); document.removeEventListener('visibilitychange', refresh) } })
   const plain = (text: string) => (text ?? '').toLowerCase()
   const shown = $derived(ui.search.length >= 2 ? items.filter(item => plain(item.playlist ?? item.title).includes(plain(ui.search))) : items)
   const totalSeconds = $derived(items.reduce((total, item) => total + Number(item.duration || 0), 0))
