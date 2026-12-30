@@ -1393,5 +1393,8 @@
   "Created today": "Створено сьогодні",
   "Created yesterday": "Створено вчора",
   "Created {count} day ago": "Створено {count} день тому",
-  "Created {count} days ago": "Створено {count} день тому|Створено {count} дні тому|Створено {count} днів тому"
+  "Created {count} days ago": "Створено {count} день тому|Створено {count} дні тому|Створено {count} днів тому",
+  "Each block is one hour": "Кожен блок — одна година",
+  "{count} genre": "{count} жанр",
+  "{count} genres": "{count} жанр|{count} жанри|{count} жанрів"
 }

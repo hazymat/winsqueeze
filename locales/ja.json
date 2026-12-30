@@ -1393,5 +1393,8 @@
   "Created today": "今日作成",
   "Created yesterday": "昨日作成",
   "Created {count} day ago": "{count}日前に作成",
-  "Created {count} days ago": "{count}日前に作成"
+  "Created {count} days ago": "{count}日前に作成",
+  "Each block is one hour": "1ブロックが1時間です",
+  "{count} genre": "{count}個のジャンル",
+  "{count} genres": "{count}個のジャンル"
 }
