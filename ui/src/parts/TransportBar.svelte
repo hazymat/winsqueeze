@@ -33,7 +33,7 @@
   let lastVolumeSent = 0, volumeReleaseTimer = 0
   const volume = $derived(draggingVolume ?? Math.abs(Number(status?.['mixer volume'] ?? 0)))
   function dragVolume(event: Event) {
-    if (fineVolume !== null) { (event.target as HTMLInputElement).value = String(Math.round(fineVolume)); return } // the big display has the mouse
+    if (fineVolume !== null || fineVolumeEnded) { (event.target as HTMLInputElement).value = String(volume); return } // the big display has the mouse
     clearTimeout(volumeReleaseTimer); if (mini) showMiniVolume(); draggingVolume = Number((event.target as HTMLInputElement).value)
     if (Date.now() - lastVolumeSent > 60) { lastVolumeSent = Date.now(); command('mixer', 'volume', draggingVolume) }
   }
@@ -48,24 +48,25 @@
     const letGo = () => finish(false), drop = () => finish(true), escape = (key: KeyboardEvent) => { if (key.key === 'Escape' && opened) { key.preventDefault(); key.stopPropagation(); drop() } }
     window.addEventListener('pointermove', move); window.addEventListener('pointerup', letGo); window.addEventListener('pointercancel', drop); window.addEventListener('blur', drop); window.addEventListener('keydown', escape, true); wait()
   }
+  const onceReleased = (dropped: boolean, clear: () => void) => { if (dropped) window.addEventListener('pointerup', () => setTimeout(clear), { once: true }); else setTimeout(clear) } // after Esc the button is still down, and its click or change comes when it goes up
   let fineVolume = $state<number | null>(null), fineVolumeEnded = false
   function holdVolume(event: PointerEvent) {
     if (event.button !== 0) return
-    let anchorX = 0, anchorLevel = 0, volumeBefore = volume
+    fineVolumeEnded = false; let anchorX = 0, anchorLevel = 0, volumeBefore = volume
     const send = () => { lastVolumeSent = Date.now(); command('mixer', 'volume', draggingVolume) }
     pressAndHold(event, clientX => { clearTimeout(volumeReleaseTimer); anchorX = clientX; anchorLevel = volume; fineVolume = draggingVolume = volume }, clientX => {
       const next = fineDrag(anchorLevel, anchorX, clientX, 100, window.innerWidth, 1 / volumePitch); anchorX = next.anchorX; fineVolume = Math.max(0, Math.min(100, next.level))
       if (Math.round(fineVolume) !== draggingVolume) { draggingVolume = Math.round(fineVolume); knock(); if (Date.now() - lastVolumeSent > 60) send() }
     }, dropped => {
       if (dropped) draggingVolume = volumeBefore
-      send(); fineVolume = null; fineVolumeEnded = true; setTimeout(() => fineVolumeEnded = false); if (mini) showMiniVolume(); volumeReleaseTimer = window.setTimeout(() => draggingVolume = null, 1200) // the slider's own change event comes straight after
+      send(); fineVolume = null; fineVolumeEnded = true; onceReleased(dropped, () => fineVolumeEnded = false); if (mini) showMiniVolume(); volumeReleaseTimer = window.setTimeout(() => draggingVolume = null, 1200) // the slider's own change event comes straight after
     })
   }
   let fineSeconds = $state<number | null>(null), fineSeekEnded = false
   function holdSeek(event: PointerEvent) {
     if (event.button !== 0 || !duration) return
     const bar = event.currentTarget as HTMLElement, box = bar.getBoundingClientRect(), heldTrack = track?.id, top = duration, before = position, hopEvery = ownSelected ? 450 : 700, endSpared = 5
-    let anchorX = 0, anchorLevel = 0, scrubTimer = 0, hopSent = 0, heard = -1
+    fineSeekEnded = false; let anchorX = 0, anchorLevel = 0, scrubTimer = 0, hopSent = 0, heard = -1
     // Scrubbing: while the track plays, the music hops to the spot under the mark, with room for a little music between hops. A paused track stays silent, and the last seconds are left out so the next track doesn't start
     const scrub = () => {
       if (!playing || scrubTimer) return
@@ -75,7 +76,7 @@
     }
     pressAndHold(event, clientX => { loadWaveform(); anchorX = clientX; anchorLevel = fineSeconds = Math.max(0, Math.min(1, (clientX - box.left) / box.width)) * top; scrub() }, clientX => {
       const next = fineDrag(anchorLevel, anchorX, clientX, top, window.innerWidth, 1 / secondPixels); anchorX = next.anchorX; const second = Math.floor(fineSeconds!); fineSeconds = Math.max(0, Math.min(top, next.level)); if (Math.floor(fineSeconds) !== second) knock(); scrub()
-    }, dropped => { clearTimeout(scrubTimer); const spot = Math.floor(dropped ? before : fineSeconds!), alreadyThere = spot === heard && Date.now() - hopSent < 1000; if (track?.id === heldTrack && !alreadyThere && (!dropped || heard >= 0)) command('time', spot); fineSeconds = null; fineSeekEnded = true; setTimeout(() => fineSeekEnded = false) }) // the click that follows letting go mustn't seek again
+    }, dropped => { clearTimeout(scrubTimer); const spot = Math.floor(dropped ? before : fineSeconds!), alreadyThere = spot === heard && Date.now() - hopSent < 1000; if (track?.id === heldTrack && !alreadyThere && (!dropped || heard >= 0)) command('time', spot); fineSeconds = null; fineSeekEnded = true; onceReleased(dropped, () => fineSeekEnded = false) }) // the click that follows letting go mustn't seek again
   }
   // The track's waveform, asked for when the mouse rests on the seek bar of a playing track or holds it, so nothing is read otherwise (#383). Streams have none
   let waveform = $state<number[]>([]), waveformFor = '', waveformTimer = 0
