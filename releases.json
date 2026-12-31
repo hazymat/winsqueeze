@@ -2873,11 +2873,11 @@
  },
  "v1.30.559": {
   "assets": {
-   "WinSqueeze-1.30.559-dev-full.nupkg": 13,
+   "WinSqueeze-1.30.559-dev-full.nupkg": 15,
    "WinSqueeze-1.30.559-stable-full.nupkg": 8,
    "WinSqueeze-Portable.exe": 13,
    "WinSqueeze-Setup.exe": 14,
-   "releases.dev.json": 13,
+   "releases.dev.json": 15,
    "releases.stable.json": 8
   },
   "prerelease": false,
@@ -2962,25 +2962,56 @@
  },
  "v1.31.578": {
   "assets": {
-   "WinSqueeze-1.31.578-dev-delta.nupkg": 2,
-   "WinSqueeze-1.31.578-dev-full.nupkg": 2,
-   "WinSqueeze-Portable.exe": 0,
-   "WinSqueeze-Setup.exe": 0,
-   "releases.dev.json": 2
+   "WinSqueeze-1.31.578-dev-delta.nupkg": 3,
+   "WinSqueeze-1.31.578-dev-full.nupkg": 3,
+   "WinSqueeze-Portable.exe": 1,
+   "WinSqueeze-Setup.exe": 1,
+   "releases.dev.json": 3
   },
   "prerelease": true,
   "published": "2026-12-30T21:56:00Z"
  },
  "v1.31.581": {
   "assets": {
-   "WinSqueeze-1.31.581-dev-delta.nupkg": 0,
-   "WinSqueeze-1.31.581-dev-full.nupkg": 0,
-   "WinSqueeze-Portable.exe": 0,
-   "WinSqueeze-Setup.exe": 0,
-   "releases.dev.json": 0
+   "WinSqueeze-1.31.581-dev-delta.nupkg": 3,
+   "WinSqueeze-1.31.581-dev-full.nupkg": 3,
+   "WinSqueeze-Portable.exe": 1,
+   "WinSqueeze-Setup.exe": 1,
+   "releases.dev.json": 3
   },
   "prerelease": true,
   "published": "2026-12-30T22:04:29Z"
+ },
+ "v1.31.583": {
+  "assets": {
+   "WinSqueeze-1.31.583-dev-delta.nupkg": 2,
+   "WinSqueeze-1.31.583-dev-full.nupkg": 2,
+   "WinSqueeze-Portable.exe": 1,
+   "WinSqueeze-Setup.exe": 1,
+   "releases.dev.json": 2
+  },
+  "prerelease": true,
+  "published": "2026-12-30T22:10:32Z"
+ },
+ "v1.31.586": {
+  "assets": {
+   "WinSqueeze-1.31.586-dev-full.nupkg": 2,
+   "WinSqueeze-Portable.exe": 1,
+   "WinSqueeze-Setup.exe": 1,
+   "releases.dev.json": 2
+  },
+  "prerelease": true,
+  "published": "2026-12-30T22:16:50Z"
+ },
+ "v1.31.587": {
+  "assets": {
+   "WinSqueeze-1.31.587-dev-full.nupkg": 2,
+   "WinSqueeze-Portable.exe": 1,
+   "WinSqueeze-Setup.exe": 1,
+   "releases.dev.json": 2
+  },
+  "prerelease": true,
+  "published": "2026-12-30T22:17:57Z"
  },
  "v1.4.139": {
   "assets": {
