@@ -1396,5 +1396,14 @@
   "Created {count} days ago": "Створено {count} день тому|Створено {count} дні тому|Створено {count} днів тому",
   "Each block is one hour": "Кожен блок — одна година",
   "{count} genre": "{count} жанр",
-  "{count} genres": "{count} жанр|{count} жанри|{count} жанрів"
+  "{count} genres": "{count} жанр|{count} жанри|{count} жанрів",
+  "The server lost {count} playlist at its last scan": "Під час останнього сканування сервер втратив {count} плейлист",
+  "The server lost {count} playlists at its last scan": "Під час останнього сканування сервер втратив {count} плейлист|Під час останнього сканування сервер втратив {count} плейлисти|Під час останнього сканування сервер втратив {count} плейлистів",
+  "Putting back…": "Відновлення…",
+  "Put back": "Відновити",
+  "Put back {what}": "Відновлено: {what}",
+  "Dismissed {what}": "Відхилено: {what}",
+  "{count} playlist": "{count} плейлист",
+  "{count} playlists": "{count} плейлист|{count} плейлисти|{count} плейлистів",
+  "This server has no Playlists folder, so it can't save playlists.": "На цьому сервері немає папки для плейлистів, тому він не може їх зберігати."
 }

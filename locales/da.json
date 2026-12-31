@@ -1396,5 +1396,14 @@
   "Created {count} days ago": "Oprettet for {count} dage siden",
   "Each block is one hour": "Hver blok er en time",
   "{count} genre": "{count} genre",
-  "{count} genres": "{count} genrer"
+  "{count} genres": "{count} genrer",
+  "The server lost {count} playlist at its last scan": "Serveren mistede {count} playliste ved sidste scanning",
+  "The server lost {count} playlists at its last scan": "Serveren mistede {count} playlister ved sidste scanning",
+  "Putting back…": "Gendanner…",
+  "Put back": "Gendan",
+  "Put back {what}": "Gendannede {what}",
+  "Dismissed {what}": "Afviste {what}",
+  "{count} playlist": "{count} playliste",
+  "{count} playlists": "{count} playlister",
+  "This server has no Playlists folder, so it can't save playlists.": "Denne server har ingen mappe til playlister og kan derfor ikke gemme dem."
 }

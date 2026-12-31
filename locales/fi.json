@@ -1396,5 +1396,14 @@
   "Created {count} days ago": "Luotu {count} päivää sitten",
   "Each block is one hour": "Jokainen lohko on yksi tunti",
   "{count} genre": "{count} tyylilaji",
-  "{count} genres": "{count} tyylilajia"
+  "{count} genres": "{count} tyylilajia",
+  "The server lost {count} playlist at its last scan": "Palvelin menetti {count} soittolistan viime skannauksessa",
+  "The server lost {count} playlists at its last scan": "Palvelin menetti {count} soittolistaa viime skannauksessa",
+  "Putting back…": "Palautetaan…",
+  "Put back": "Palauta",
+  "Put back {what}": "Palautettu: {what}",
+  "Dismissed {what}": "Hylätty: {what}",
+  "{count} playlist": "{count} soittolista",
+  "{count} playlists": "{count} soittolistaa",
+  "This server has no Playlists folder, so it can't save playlists.": "Tällä palvelimella ei ole soittolistakansiota, joten se ei voi tallentaa soittolistoja."
 }

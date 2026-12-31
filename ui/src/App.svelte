@@ -1,9 +1,11 @@
 <script lang="ts">
+  import { untrack } from 'svelte'
   import { t } from './lib/i18n'
   import { fit } from './lib/fit'
   import { checkKeepPlaying } from './lib/queueEnd.svelte'
   import { noteLongTrack } from './lib/resume'
   import { prefetchInfo } from './lib/nowPlayingInfo'
+  import { keepPlaylistCopies } from './lib/playlistCopies.svelte'
   import { sendToShell, onShellMessage, request, command, trackArt } from './bridge'
   import { app, nav, ui, playlist, openSection, back, canGoBack, forward, forwardHistory, currentView, newPlaylist, pins, togglePin, undoToast, undoLast, redoLast, history, toast, noteTrackChange, receiveLevels, windowMoved, cycleMeterView, setHifi, setTransporter, writeSetting, readSetting, currentTrack } from './state.svelte'
   import TransportBar from './parts/TransportBar.svelte'
@@ -121,6 +123,7 @@
     if (!cover || !ui.coverAccent || !['auto', 'dark', 'light'].includes(ui.skin)) { applyAccent(chosen); return }
     accentFromCover(cover).then(accent => { if (cover === coverArt) applyAccent(accent || chosen) })
   })
+  $effect(() => untrack(keepPlaylistCopies))
   // Glass tint (frosted skins with glass): transparency and hue from Appearance; the mini player keeps its lighter share of the tint
   $effect(() => {
     const rootStyle = document.documentElement.style, light = ui.skin === 'light' || (ui.skin === 'auto' && !systemDark)

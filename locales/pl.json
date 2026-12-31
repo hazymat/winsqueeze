@@ -1396,5 +1396,14 @@
   "Created {count} days ago": "Utworzono {count} dzień temu|Utworzono {count} dni temu|Utworzono {count} dni temu",
   "Each block is one hour": "Każdy blok to jedna godzina",
   "{count} genre": "{count} gatunek",
-  "{count} genres": "{count} gatunek|{count} gatunki|{count} gatunków"
+  "{count} genres": "{count} gatunek|{count} gatunki|{count} gatunków",
+  "The server lost {count} playlist at its last scan": "Serwer utracił {count} playlistę podczas ostatniego skanowania",
+  "The server lost {count} playlists at its last scan": "Serwer utracił {count} playlistę podczas ostatniego skanowania|Serwer utracił {count} playlisty podczas ostatniego skanowania|Serwer utracił {count} playlist podczas ostatniego skanowania",
+  "Putting back…": "Przywracanie…",
+  "Put back": "Przywróć",
+  "Put back {what}": "Przywrócono: {what}",
+  "Dismissed {what}": "Odrzucono: {what}",
+  "{count} playlist": "{count} playlista",
+  "{count} playlists": "{count} playlista|{count} playlisty|{count} playlist",
+  "This server has no Playlists folder, so it can't save playlists.": "Ten serwer nie ma folderu playlist, więc nie może ich zapisywać."
 }

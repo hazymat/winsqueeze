@@ -1396,5 +1396,14 @@
   "Created {count} days ago": "{count} 天前创建",
   "Each block is one hour": "每格代表一小时",
   "{count} genre": "{count} 个流派",
-  "{count} genres": "{count} 个流派"
+  "{count} genres": "{count} 个流派",
+  "The server lost {count} playlist at its last scan": "服务器在上次扫描时丢失了 {count} 个播放列表",
+  "The server lost {count} playlists at its last scan": "服务器在上次扫描时丢失了 {count} 个播放列表",
+  "Putting back…": "正在恢复…",
+  "Put back": "恢复",
+  "Put back {what}": "已恢复 {what}",
+  "Dismissed {what}": "已忽略 {what}",
+  "{count} playlist": "{count} 个播放列表",
+  "{count} playlists": "{count} 个播放列表",
+  "This server has no Playlists folder, so it can't save playlists.": "此服务器没有播放列表文件夹，无法保存播放列表。"
 }

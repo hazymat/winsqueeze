@@ -1396,5 +1396,14 @@
   "Created {count} days ago": "Vytvořeno před {count} dnem|Vytvořeno před {count} dny|Vytvořeno před {count} dny",
   "Each block is one hour": "Každý blok je jedna hodina",
   "{count} genre": "{count} žánr",
-  "{count} genres": "{count} žánr|{count} žánry|{count} žánrů"
+  "{count} genres": "{count} žánr|{count} žánry|{count} žánrů",
+  "The server lost {count} playlist at its last scan": "Server při posledním skenování ztratil {count} playlist",
+  "The server lost {count} playlists at its last scan": "Server při posledním skenování ztratil {count} playlist|Server při posledním skenování ztratil {count} playlisty|Server při posledním skenování ztratil {count} playlistů",
+  "Putting back…": "Obnovování…",
+  "Put back": "Obnovit",
+  "Put back {what}": "Obnoveno: {what}",
+  "Dismissed {what}": "Zavřeno: {what}",
+  "{count} playlist": "{count} playlist",
+  "{count} playlists": "{count} playlist|{count} playlisty|{count} playlistů",
+  "This server has no Playlists folder, so it can't save playlists.": "Tento server nemá složku pro playlisty, takže je nemůže ukládat."
 }

@@ -13,7 +13,12 @@ webview?.addEventListener('message', (event: MessageEvent) => {
 
 export function sendToShell(message: ShellMessage) { if (webview) webview.postMessage(message); else console.log('[bridge]', message) }
 export function onShellMessage(type: string, handler: (message: ShellMessage) => void) { handlersByType.set(type, (handlersByType.get(type) ?? []).concat([handler])) }
+// Called whenever this app is about to change a saved playlist, so the copies kept of them follow (lib/playlistCopies)
+const playlistWriteHandlers = new Set<() => void>()
+export const onPlaylistWrite = (handler: () => void) => { playlistWriteHandlers.add(handler); return () => { playlistWriteHandlers.delete(handler) } }
+const writesPlaylist = ({ type, command }: ShellMessage) => type === 'savePlaylist' || type === 'addToSavedPlaylist' || (type === 'live' && (command?.[0] === 'playlists' ? ['new', 'edit', 'delete', 'rename'].includes(command[1]) : command?.[0] === 'playlist' && command[1] === 'save'))
 export function request<T = any>(message: ShellMessage): Promise<T> {
+  if (writesPlaylist(message)) playlistWriteHandlers.forEach(handler => handler())
   const requestId = nextRequestId++
   return new Promise(resolve => { pendingRequests.set(requestId, resolve); sendToShell(Object.assign({ id: requestId }, message)) })
 }
