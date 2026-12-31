@@ -1396,5 +1396,14 @@
   "Created {count} days ago": "{count}日前に作成",
   "Each block is one hour": "1ブロックが1時間です",
   "{count} genre": "{count}個のジャンル",
-  "{count} genres": "{count}個のジャンル"
+  "{count} genres": "{count}個のジャンル",
+  "The server lost {count} playlist at its last scan": "前回のスキャンでサーバーから{count}件のプレイリストが失われました",
+  "The server lost {count} playlists at its last scan": "前回のスキャンでサーバーから{count}件のプレイリストが失われました",
+  "Putting back…": "元に戻しています…",
+  "Put back": "元に戻す",
+  "Put back {what}": "{what}を元に戻しました",
+  "Dismissed {what}": "{what}を閉じました",
+  "{count} playlist": "{count}個のプレイリスト",
+  "{count} playlists": "{count}個のプレイリスト",
+  "This server has no Playlists folder, so it can't save playlists.": "このサーバーにはプレイリスト用フォルダーがないため、プレイリストを保存できません。"
 }

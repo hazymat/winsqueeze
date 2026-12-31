@@ -6,6 +6,7 @@
   import Dropdown from '../parts/Dropdown.svelte'
   import CoverMosaic from '../parts/CoverMosaic.svelte'
   import { facts, loadFacts, readFacts, sizeText, lengthText, madeText, blocksFor, hourBlocks } from '../lib/playlistFacts.svelte'
+  import { bringLost, findLost, forgetLost, lostPlaylists, putBack } from '../lib/playlistCopies.svelte'
   import { untrack } from 'svelte'
   import { live, artUrl } from '../bridge'
   import { app, ui, openView, toast, formatTime, newPlaylist, playlist, readSetting, writeSetting } from '../state.svelte'
@@ -28,10 +29,22 @@
   // The list keeps itself up to date while it's open (playlists are made on other devices too), and at once when the builder closes. A failed or unchanged reading leaves it as it is
   async function refresh() {
     if (document.hidden) return
-    const fresh = (await live(['playlists', 0, 1000, 'tags:u']))?.playlists_loop
+    const result = await live(['playlists', 0, 1000, 'tags:u']), fresh = result?.playlists_loop ?? (result?.count !== undefined ? [] : undefined) // none left: only a count of 0
     if (fresh && !playlistId && !loading && JSON.stringify(fresh) !== JSON.stringify(items)) items = fresh
   }
   $effect(() => { if (playlistId) return; playlist.open; untrack(refresh); const timer = setInterval(refresh, 5000); document.addEventListener('visibilitychange', refresh); return () => { clearInterval(timer); document.removeEventListener('visibilitychange', refresh) } })
+  // Playlists the server forgot at a scan: put back from the copies on this PC, or let go
+  $effect(() => { if (playlistId || !serverName) return; items; untrack(() => { if (!loading) findLost() }) })
+  const lost = $derived(lostPlaylists.server === serverName ? lostPlaylists.list : [])
+  let puttingBack = $state(false)
+  const lostLabel = (back: { name: string }[]) => back.length === 1 ? back[0].name : tn(back.length, '{count} playlist', '{count} playlists')
+  async function putBackLost() {
+    if (puttingBack) return
+    puttingBack = true
+    const back = $state.snapshot(lost), done = await putBack(back)
+    puttingBack = false; await refresh(); toast(done ? t('Put back {what}', { what: lostLabel(back) }) : t('Lyrion isn\'t answering'))
+  }
+  function letGo() { const back = $state.snapshot(lost); forgetLost(back.map(each => each.name)); toast(t('Dismissed {what}', { what: lostLabel(back) }), () => bringLost(back)) }
   // Tiles, cards or a list, and their order, remembered on this PC. The details (covers, length, age) fill in by themselves
   let layout = $state(readSetting('playlistLayout', 'tiles')), sort = $state(readSetting('playlistSort', 'name'))
   const setLayout = (value: string) => { layout = value; writeSetting('playlistLayout', value) }, setSort = (value: string) => { sort = value; writeSetting('playlistSort', value) }
@@ -88,7 +101,8 @@
   </div>
 {:else}
   <PageHead title={t('Playlists')} detail={items.length ? t('{count} saved', { count: items.length }) : ''}><Dropdown label={t('Sort')} value={sort} options={sorts} onchange={setSort} /><ViewModes mode={layout} onchange={setLayout} /></PageHead>
-  {#if !loading && !items.length}<p class="quiet">{t('No saved playlists on the server yet. Use New playlist to make one.')}</p>{/if}
+  {#if lost.length}<div class="lost" role="status"><span class="lost-text"><span>{tn(lost.length, 'The server lost {count} playlist at its last scan', 'The server lost {count} playlists at its last scan')}</span><span class="quiet">{lost.map(each => each.name).join(', ')}</span></span><button class="ghost" disabled={puttingBack} onclick={putBackLost}>{puttingBack ? t('Putting back…') : t('Put back')}</button><button class="let-go" title={t('Dismiss')} aria-label={t('Dismiss')} onclick={letGo}>✕</button></div>{/if}
+  {#if !loading && !items.length && !lost.length}<p class="quiet">{t('No saved playlists on the server yet. Use New playlist to make one.')}</p>{/if}
   <div class="playlists {layout}" use:selectable={{ scope: 'playlists', noun: 'playlist', actions: listActions }}>
   {#each listed as item (item.id)}
     {@const known = factsOf(item)}
@@ -105,6 +119,8 @@
 
 <style>
   .list { display: flex; flex-direction: column; gap: 2px; }
+  .lost { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; padding: 8px 8px 8px 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; } .lost-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; } .lost-text .quiet { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .let-go { flex: none; width: 30px; height: 30px; padding: 0; background: none; border: 0; border-radius: 8px; color: var(--fg-quiet); cursor: pointer; } .let-go:hover { background: var(--hover); color: var(--fg); }
   .row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; background: none; border: 0; color: var(--fg); padding: 5px 8px; border-radius: 8px; font: inherit; text-align: left; cursor: pointer; }
   .row:hover { background: var(--hover); }
   /* Tiles: the collage with its details under it. Cards: the same side by side. List: one line each. Play shows on the collage while pointed at, and always in the list */

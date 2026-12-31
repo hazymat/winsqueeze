@@ -1396,5 +1396,14 @@
   "Created {count} days ago": "Creada hace {count} días",
   "Each block is one hour": "Cada bloque es una hora",
   "{count} genre": "{count} género",
-  "{count} genres": "{count} géneros"
+  "{count} genres": "{count} géneros",
+  "The server lost {count} playlist at its last scan": "El servidor perdió {count} playlist en su último escaneo",
+  "The server lost {count} playlists at its last scan": "El servidor perdió {count} playlists en su último escaneo",
+  "Putting back…": "Restaurando…",
+  "Put back": "Restaurar",
+  "Put back {what}": "Restaurado: {what}",
+  "Dismissed {what}": "Descartado: {what}",
+  "{count} playlist": "{count} playlist",
+  "{count} playlists": "{count} playlists",
+  "This server has no Playlists folder, so it can't save playlists.": "Este servidor no tiene carpeta de playlists, así que no puede guardarlas."
 }

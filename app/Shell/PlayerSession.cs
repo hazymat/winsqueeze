@@ -105,7 +105,14 @@ public sealed class PlayerSession
     // Saves a Lyrion playlist (a deliberate, user-initiated write) and optionally favourites it
     public async Task<string> SavePlaylistAsync(string playlistName, List<string> trackUrls, bool addToFavourites, Action<int, int>? progress = null)
     {
-        var created = await RequestAsync(false, "playlists", "new", $"name:{playlistName}");
+        JsonElement created;
+        try { created = await RequestAsync(false, "playlists", "new", $"name:{playlistName}"); }
+        // Without a Playlists folder Lyrion makes none, and hangs up instead of saying why
+        catch (System.Net.Http.HttpRequestException) when (!App.IsOffline)
+        {
+            if (LyrionClient.ReadString(await RequestAsync(false, "pref", "playlistdir", "?"), "_p2") == "") throw new InvalidOperationException(L.T("This server has no Playlists folder, so it can't save playlists."));
+            throw;
+        }
         var playlistId = LyrionClient.ReadString(created, "playlist_id");
         if (playlistId == "") throw new InvalidOperationException(LyrionClient.ReadString(created, "overwritten_playlist_id") != "" ? L.T("A playlist with that name already exists.") : L.T("The server did not create the playlist."));
         await AddToPlaylistAsync(playlistId, trackUrls, progress);

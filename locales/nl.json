@@ -1396,5 +1396,14 @@
   "Created {count} days ago": "{count} dagen geleden gemaakt",
   "Each block is one hour": "Elk blokje is één uur",
   "{count} genre": "{count} genre",
-  "{count} genres": "{count} genres"
+  "{count} genres": "{count} genres",
+  "The server lost {count} playlist at its last scan": "De server is bij de laatste scan {count} afspeellijst kwijtgeraakt",
+  "The server lost {count} playlists at its last scan": "De server is bij de laatste scan {count} afspeellijsten kwijtgeraakt",
+  "Putting back…": "Terugzetten…",
+  "Put back": "Terugzetten",
+  "Put back {what}": "{what} teruggezet",
+  "Dismissed {what}": "{what} genegeerd",
+  "{count} playlist": "{count} afspeellijst",
+  "{count} playlists": "{count} afspeellijsten",
+  "This server has no Playlists folder, so it can't save playlists.": "Deze server heeft geen map voor afspeellijsten en kan ze dus niet bewaren."
 }

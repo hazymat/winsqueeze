@@ -1396,5 +1396,14 @@
   "Created {count} days ago": "Skapad för {count} dagar sedan",
   "Each block is one hour": "Varje block är en timme",
   "{count} genre": "{count} genre",
-  "{count} genres": "{count} genrer"
+  "{count} genres": "{count} genrer",
+  "The server lost {count} playlist at its last scan": "Servern förlorade {count} spellista vid senaste genomsökningen",
+  "The server lost {count} playlists at its last scan": "Servern förlorade {count} spellistor vid senaste genomsökningen",
+  "Putting back…": "Återställer…",
+  "Put back": "Återställ",
+  "Put back {what}": "Återställde {what}",
+  "Dismissed {what}": "Avfärdade {what}",
+  "{count} playlist": "{count} spellista",
+  "{count} playlists": "{count} spellistor",
+  "This server has no Playlists folder, so it can't save playlists.": "Den här servern har ingen mapp för spellistor och kan därför inte spara dem."
 }
