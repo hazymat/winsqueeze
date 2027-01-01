@@ -179,7 +179,7 @@
     else if (nav.stack.length) back()
   }
   function onKey(event: KeyboardEvent) {
-    const typing = (event.target as HTMLElement)?.matches?.('input, textarea, select')
+    const typing = (event.target as HTMLElement)?.matches?.('input:not([type=range]), textarea, select') // a selected slider takes no text, so Space still pauses
     // Esc closes one layer per press, innermost first. Menus, dropdowns and drags close themselves and preventDefault; this runs after them
     if (event.key === 'Escape') { setTimeout(() => escapeLayer(event)); return }
     if (event.key === 'F11' && ui.metersFull) { event.preventDefault(); toggleMetersScreen(); return }
