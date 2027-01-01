@@ -10,6 +10,7 @@
   import FineControl from './FineControl.svelte'
   import { fineDrag, secondPixels, volumePitch } from '../lib/fineDrag'
   import { knock, readyKnocks } from '../lib/knock'
+  import { wheelSteps } from '../lib/wheelSteps'
   import { infoQuery } from '../lib/nowPlayingInfo'
   let { mini = false }: { mini?: boolean } = $props()
   let now = $state(Date.now())
@@ -17,8 +18,18 @@
   // Mini: the speaker swaps the seek bar for a volume slider until a few seconds after the last change
   let miniVolume = $state(false), miniVolumeTimer = 0
   const showMiniVolume = () => { miniVolume = true; clearTimeout(miniVolumeTimer); miniVolumeTimer = window.setTimeout(() => miniVolume = false, 4000) }
-  // The wheel over the mini player steps the volume
-  function wheelVolume(event: WheelEvent) { if (!mini) return; const nextVolume = Math.max(0, Math.min(100, volume + (event.deltaY < 0 ? 2 : -2))); draggingVolume = nextVolume; command('mixer', 'volume', nextVolume); clearTimeout(volumeReleaseTimer); volumeReleaseTimer = window.setTimeout(() => draggingVolume = null, 1200); showMiniVolume() }
+  // A click on the volume selects it (it has the focus, and a ring shows it) until a click elsewhere or Esc. While selected, the wheel over this bar steps the volume, never the position. The mini player needs no click
+  let volumeFocused = $state(false), wheelSendTimer = 0
+  const volumeSelected = $derived(volumeFocused || volumeOpen), stepsFrom = wheelSteps()
+  const focusSlider = (slider: HTMLInputElement) => slider.focus()
+  function wheelVolume(event: WheelEvent) {
+    if ((!mini && !volumeSelected) || fineVolume !== null || fineSeconds !== null) return
+    event.preventDefault(); const steps = stepsFrom(event); if (mini) showMiniVolume(); if (!steps) return
+    clearTimeout(volumeReleaseTimer); clearTimeout(wheelSendTimer); const nextVolume = draggingVolume = Math.max(0, Math.min(100, volume + steps))
+    const send = () => { lastVolumeSent = Date.now(); command('mixer', 'volume', nextVolume) }
+    if (Date.now() - lastVolumeSent > 60) send(); else wheelSendTimer = window.setTimeout(send, 60)
+    volumeReleaseTimer = window.setTimeout(() => draggingVolume = null, 1200)
+  }
   $effect(() => { const ticker = setInterval(() => now = Date.now(), 250); return () => clearInterval(ticker) })
   // The art opens Now playing; again goes back to exactly where you were (level, search, scroll)
   function showNowPlaying() { if (nav.section !== 'queue' || nav.stack.length) openSection('queue'); else if (canGoBack()) back(); else openSection('artists') }
@@ -111,7 +122,7 @@
     return { destroy: () => { stop(); button.removeEventListener('pointerdown', start); button.removeEventListener('pointerup', stop); button.removeEventListener('pointerleave', stop); button.removeEventListener('pointercancel', stop) } }
   }
 </script>
-<svelte:window onkeydown={(event) => { if (event.key === 'Escape' && volumeOpen) { event.preventDefault(); volumeOpen = false } }} />
+<svelte:window onkeydown={(event) => { if (event.key === 'Escape' && volumeSelected && !event.defaultPrevented) { event.preventDefault(); volumeOpen = false; (document.activeElement as HTMLElement | null)?.blur() } }} />
 
 <div class="transport-host" class:mini-host={mini}>
 <footer class="transport" class:mini onwheel={wheelVolume}>
@@ -128,7 +139,7 @@
       <button class="play" onclick={() => command('pause', playing ? '1' : '0')} aria-label={playing ? t('Pause') : t('Play')}><Icon name={playing ? 'pause' : 'play'} size={20} /></button>
       <button class:scanning={scanDirection > 0} use:holdToScan={1} onclick={() => { if (!scanUsed) command('playlist', 'index', '+1'); scanUsed = false }} aria-label={t('Next')} title={t('Next (hold to fast-forward)')}><Icon name="next" /></button>
     </div>
-    {#if mini && miniVolume}<div class="seek-row mini-volume"><input type="range" min="0" max="100" value={volume} oninput={dragVolume} onpointerenter={readyKnocks} onpointerdown={holdVolume} onchange={releaseVolume} aria-label={t('Volume')} title={t('Volume (hold for fine control)')} /><span class="time">{volume}</span></div>
+    {#if mini && miniVolume}<div class="seek-row mini-volume"><input type="range" min="0" max="100" value={volume} oninput={dragVolume} onpointerenter={readyKnocks} onpointerdown={holdVolume} onchange={releaseVolume} aria-label={t('Volume')} title={t('Volume (scroll, or hold for fine control)')} /><span class="time">{volume}</span></div>
     {:else}<div class="seek-row">
       <span class="time">{formatTime(position)}</span>
       <div class="seek" role="slider" tabindex="0" aria-label={t('Seek')} title={t('Seek (hold for the big waveform)')} aria-valuenow={Math.round(position)} onpointerenter={() => { readyKnocks(); if (playing) waveformTimer = window.setTimeout(loadWaveform, 150) }} onpointerleave={() => clearTimeout(waveformTimer)} onpointerdown={holdSeek} onclick={seek} onkeydown={(event) => { if (event.key === 'ArrowRight') command('time', Math.round(position + 10)); if (event.key === 'ArrowLeft') command('time', Math.max(0, Math.round(position - 10))) }}>
@@ -139,12 +150,12 @@
   </div>
   <div class="right">
     <div class="meter-anchor"><button class="pixel-meter" title={t('Equaliser (click to open or close)')} onclick={() => sendToShell({ type: 'toggleEq' })}><Analyser levels={meters.bands} compact={true} segments={14} /></button><Hint id="transport-eq" text={t('Click for EQ')} bubble /></div>
-    <div class="volume">
+    <div class="volume" onfocusin={(event) => volumeFocused = (event.target as HTMLElement).matches('input')} onfocusout={() => volumeFocused = false}>
       <FidelityBadge />
-      <input type="range" min="0" max="100" value={volume} oninput={dragVolume} onpointerenter={readyKnocks} onpointerdown={holdVolume} onchange={releaseVolume} aria-label={t('Volume')} title={t('Volume (hold for fine control)')} />
-      <span class="volume-number" class:show={draggingVolume !== null}>{volume}</span>
-      <button class="volume-icon" onclick={() => volumeOpen = !volumeOpen} aria-label={t('Volume')}><Icon name="volume" /></button>
-      {#if volumeOpen}<div class="volume-pop"><input type="range" min="0" max="100" value={volume} oninput={dragVolume} onpointerenter={readyKnocks} onpointerdown={holdVolume} onchange={releaseVolume} aria-label={t('Volume')} title={t('Volume (hold for fine control)')} /></div>{/if}
+      <input type="range" min="0" max="100" value={volume} oninput={dragVolume} onpointerenter={readyKnocks} onpointerdown={holdVolume} onchange={releaseVolume} aria-label={t('Volume')} title={t('Volume (click, then scroll; hold for fine control)')} />
+      <span class="volume-number" class:show={draggingVolume !== null || volumeSelected}>{volume}</span>
+      <button class="volume-icon" class:on={volumeOpen} aria-expanded={volumeOpen} onclick={() => volumeOpen = !volumeOpen} aria-label={t('Volume')}><Icon name="volume" /></button>
+      {#if volumeOpen}<div class="volume-pop"><input use:focusSlider type="range" min="0" max="100" value={volume} oninput={dragVolume} onpointerenter={readyKnocks} onpointerdown={holdVolume} onchange={releaseVolume} aria-label={t('Volume')} title={t('Volume (click, then scroll; hold for fine control)')} /></div>{/if}
     </div>
     {#if mini}<div class="mini-meters"><Meters size="large" /></div>{#if hasLyrics}<button class="mini-speaker" onclick={() => sendToShell({ type: 'openLyrics' })} title={t('Lyrics in a window of their own')}><Icon name="lyrics" size={16} /></button>{/if}<button class="mini-speaker" class:on={miniVolume} onclick={() => miniVolume ? miniVolume = false : showMiniVolume()} title={t('Volume (or scroll)')}><Icon name="volume" size={16} /></button><button class="pin" class:on={ui.pinned} onclick={() => { ui.pinned = !ui.pinned; sendToShell({ type: 'setTopmost', on: ui.pinned }) }} title={t('Always on top')}><Icon name="pin" size={16} /></button>{/if}
   </div>
@@ -198,7 +209,8 @@
   /* Format and Bit-perfect/Scaled stacked above the slider, which sits low, in line with the seek bar */
   .volume { position: relative; display: flex; flex-direction: column; align-items: flex-end; justify-content: flex-end; align-self: stretch; gap: 5px; }
   .volume input { width: 90px; accent-color: var(--accent); }
-  /* the number appears under the slider while hovering or dragging */
+  .volume input:focus { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; } .volume-icon.on { color: var(--accent); background: var(--accent-soft); border-radius: 6px; } /* selected: the wheel moves it */
+  /* the number appears beside the slider while hovering, dragging or selected */
   .volume-number { position: absolute; right: calc(100% + 6px); bottom: 1px; color: var(--fg-quiet); font-size: 10px; font-variant-numeric: tabular-nums; opacity: 0; transition: opacity 150ms; pointer-events: none; }
   .volume:hover .volume-number, .volume-number.show { opacity: 1; }
   .volume-icon { display: none; background: none; border: 0; cursor: pointer; color: var(--fg); padding: 4px; }
